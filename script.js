@@ -93,8 +93,42 @@
     });
   }
   $('reset').onclick=()=>{prefs={...defaults};applyPrefs();};
+  let preview=null,previewTimer;
+  function hidePreview(){
+    clearTimeout(previewTimer);
+    preview?.classList.remove('peek');
+    preview=null;
+  }
+  function reveal(button,touch){
+    hidePreview();
+    preview=button;
+    button.classList.add('peek');
+    if(touch)previewTimer=setTimeout(hidePreview,2800);
+  }
+  document.addEventListener('pointerdown',e=>{
+    if(e.target!==preview)hidePreview();
+  });
+  addEventListener('blur',hidePreview);
+  document.addEventListener('keydown',hidePreview);
   for(const button of document.querySelectorAll('[data-page]')){
-    button.onclick=()=>{
+    const spot=button.closest('.spots');
+    let touch=false;
+    if(spot){
+      button.onpointerenter=e=>{
+        if(e.pointerType==='mouse'&&!panel.open)reveal(button,false);
+      };
+      button.onpointerleave=e=>{
+        if(e.pointerType==='mouse'&&preview===button)hidePreview();
+      };
+      button.onpointerdown=e=>{
+        touch=e.pointerType!=='mouse';
+        clearTimeout(tapTimer);lastTap=-1;
+      };
+      button.onpointercancel=hidePreview;
+    }
+    button.onclick=e=>{
+      if(spot&&touch&&e.detail&&preview!==button){reveal(button,true);return;}
+      hidePreview();
       const section=$(button.dataset.page);
       for(const other of panel.querySelectorAll('section'))other.hidden=section!==other;
       $('category').textContent=section.dataset.tag;
@@ -784,7 +818,7 @@
     panTouch=false;holdUntil=time+4;
   });
   function follow(dt){
-    if(width<=pan.clientWidth||panTouch||time<holdUntil||reduced||pets.some(p=>p.grab))return;
+    if(preview||document.activeElement?.matches(".spots button:focus-visible")||width<=pan.clientWidth||panTouch||time<holdUntil||reduced||pets.some(p=>p.grab))return;
     const a=pets[0],b=pets[1];
     const focus=Math.abs(a.x-b.x)+a.w>pan.clientWidth?(b.stair?b.x:a.x):(a.x+b.x)/2;
     const delta=clamp(focus-pan.clientWidth/2,0,width-pan.clientWidth)-pan.scrollLeft;
