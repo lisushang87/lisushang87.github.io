@@ -118,8 +118,6 @@
 
   // Each frame includes face, hair, clothing and limbs. Both sheets share a foot anchor.
   const F={idle:0,closed:1,laugh:2,stride:3,lift:4,reverse:5,wave:6,air:7,shy:8,closeStep:9,heel:10,shortStep:11,low:12,reach:13,raised:14,pout:15,dizzy:16,curious:17};
-  const steps=[F.shortStep,F.stride,F.shortStep,F.heel,F.closeStep,F.reverse,F.closeStep,F.lift];
-  const smallSteps=[F.closeStep,F.heel,F.shortStep,F.closeStep,F.lift,F.shortStep];
   function doll(c){
     return `<div class="doll ${c.id}" aria-hidden="true"></div>`;
   }
@@ -130,9 +128,10 @@
     const moving=p.ground&&!p.grab&&speed>8&&!reduced;
     if(social?.kind!=="greet"||moving)p.waveStart=null;
     if(moving){
-      if(!p.walking)p.stride=0;
-      // Preserve phase when switching between a stroll and a chase.
-      p.stride=(p.stride+dt*clamp(speed/(p.h*(p.i?.20:.26)),.88,2.15))%1;
+      if(!p.walking||p.lastDir!==p.dir)p.distance=0;
+      p.lastDir=p.dir;
+      p.distance+=travel;
+      p.stride=(p.distance/(p.h*.278))%1;
     }
     p.walking=moving;
     const t=time-(social?.start??0);
@@ -141,10 +140,7 @@
       pose=!p.grab&&(p.mode==='hop'||social?.kind==='dance')?F.laugh:F.air;
       tilt=clamp(p.vx*.025,-22,22);
     }else if(moving){
-      if(p.stair)p.stride=p.stair.phase;
-      const gait=p.i?smallSteps:steps;
-      pose=gait[Math.floor(p.stride*gait.length)];
-      tilt=p.dir*1.4+Math.sin(p.stride*Math.PI*2)*1.8;
+      pose=F.idle;
     }else if(social&&scenes[social.kind]){
       // Hold the matching full-body standing frame as the shared pose starts and ends.
       pose=F.idle;
@@ -220,6 +216,7 @@
   addEventListener('resize',size);visualViewport?.addEventListener('resize',size);
 
   function react(p){
+    if(standFirst(()=>react(p)))return;
     cancelPlan(p);
     interruptSocial();
     p.clicks++;p.rest=time+2.4;p.vx=0;
@@ -231,7 +228,7 @@
     announcer.textContent=p.c.name+'回应了你的点击。';
   }
   function interruptSocial(){
-    meeting=null;
+    meeting=null;afterStanding=null;
     for(const p of pets)cancelPlan(p);
     if(!social)return;social=null;drawPair();
     for(const p of pets){p.talkEnd=0;p.el.classList.remove('talking');}
@@ -263,6 +260,7 @@
     const stamp=performance.now();g.samples.push({x:e.clientX,y:e.clientY,t:stamp});
     g.samples=g.samples.filter(s=>stamp-s.t<160);
     if(!g.moved)return;
+    if(p.job)interruptSocial();
     p.stair=null;
     p.x=clamp(e.clientX-g.offsetX,p.w*.5,width-p.w*.5);
     p.y=clamp(e.clientY-g.offsetY,p.h+2,floor);p.vx=p.vy=0;p.ground=false;
@@ -270,7 +268,8 @@
   }
   for(const p of pets){
     p.el.addEventListener('pointerdown',e=>{
-      if(e.button!==0||p.grab)return;e.preventDefault();interruptSocial();
+      if(e.button!==0||p.grab)return;e.preventDefault();
+      if(!p.seated)interruptSocial();
       p.el.classList.add('pointer-focused');p.el.focus({preventScroll:true});
       p.grab={id:e.pointerId,startX:e.clientX,startY:e.clientY,lastX:e.clientX,offsetX:e.clientX-p.x,offsetY:e.clientY-p.y,moved:false,samples:[{x:e.clientX,y:e.clientY,t:performance.now()}]};
       p.el.setPointerCapture(e.pointerId);p.vx=p.vy=0;mode(p,'held');mood(p,p.i?'pout':'surprised',10);
@@ -378,7 +377,7 @@
   }
   let manual=0,lastTap=-1;
   function requestScene(kind){
-    if(paused||pets.some(p=>p.grab))return;
+    if(paused||pets.some(p=>p.grab)||standFirst(()=>requestScene(kind)))return;
     interruptSocial();
     meet(kind);
   }
@@ -393,7 +392,7 @@
     const scene=scenes[kind];
     if(scene)discover(kind);
     const gap=Math.abs(pets[0].x-pets[1].x);
-    const approach=clamp(.55+Math.abs(gap-pets[0].w)/(pets[0].w*2.6),.65,3.4);
+    const approach=clamp(.78+Math.abs(gap-pets[0].w)/(pets[0].h*1.15),.86,3.5);
     const duration=scene?approach+(kind==='sofa'?7:kind==='ball'?4.2:5):kind==='chase'?5:3.4;
     social={kind,start:time,end:time+duration,origins:pets.map(p=>p.x),mid:(pets[0].x+pets[1].x)/2,approach,flip:pets[0].x>pets[1].x};
 
@@ -454,7 +453,7 @@
     const now=hour>=23||hour<6?'bed':hour<9?'morning':hour<12?'work':hour<14?'lunch':hour<18?'afternoon':'evening';
     if(period!==now){period=now;round=0;planAt=time+1.2;
       if(now!=='bed')for(const p of pets)if(p.goal?.kind==='sleep')p.goal.kind='wake';
-      for(const p of pets)if(p.job?.kind==='sleep'&&p.job.end>time+2.2)p.job.end=time+2.2;
+      for(const p of pets)if(p.job?.kind==='sleep'&&p.job.end>time+2.65)p.job.end=time+2.65;
     }
   }
   clock();document.addEventListener('visibilitychange',clock);
@@ -477,7 +476,7 @@
     for(const p of pets)go(p,'wait',mid+(p.i===first?-1:1)*.078,false);
   }
   function visit(x,y){
-    if(panel.open||paused||pets.some(p=>p.grab))return;
+    if(panel.open||paused||pets.some(p=>p.grab)||standFirst(()=>visit(x,y)))return;
     interruptSocial();
     const up=y<.5;
     const p=pets.slice().sort((a,b)=>Math.hypot(a.x/width-x,a.y/height-y)-Math.hypot(b.x/width-x,b.y/height-y))[0];
@@ -493,7 +492,23 @@
     evening:['wash dry','tea bun','sofa','pillow pillow','bake fridge','cake','hug'],
     bed:['sleep sleep','wake wake','wash dry','sleep sleep']
   };
+  let afterStanding=null;
+  function standFirst(next){
+    let pending=false;
+    for(const p of pets){
+      const j=p.job;
+      if(!j||!['sleep','wake','type','arm'].includes(j.kind))continue;
+      const span=j.kind==='sleep'?2.55:1.1;
+      j.end=Math.min(j.end,time+Math.min(time-j.start,span));
+      pending=true;
+    }
+    if(pending)afterStanding=next;
+    return pending;
+  }
   function schedule(){
+    if(afterStanding&&!pets.some(p=>p.job&&['sleep','wake','type','arm'].includes(p.job.kind))){
+      const next=afterStanding;afterStanding=null;next();return;
+    }
     if(time>clockCheck){clockCheck=time+5;clock();}
     if(social||pets.some(p=>p.grab||!p.ground))return;
     if(meeting){
@@ -520,7 +535,7 @@
       if(other.goal?.ready){p.goal=other.goal=null;beginJob(other,kind);}
       p.goal=null;
     }
-    const duration=kind==='sleep'?(period==='bed'?180:12):kind==='pillow'?8:kind==='wake'?4:rand(6,8);
+    const duration=kind==='sleep'?(period==='bed'?180:12):kind==='pillow'?8:kind==='wake'?5.8:rand(6,8);
     p.job={kind,start:time,end:time+duration,emit:0};
     p.dir=['sleep','wake','pillow'].includes(kind)?(p.x<width*.21?1:-1):['fridge','dry','tea','arm'].includes(kind)?-1:1;
     if(props[kind])p.prop.innerHTML='<svg viewBox="0 0 100 100" preserveAspectRatio="none" fill="none" stroke="#513456" stroke-linejoin="round" stroke-linecap="round" stroke-width="2">'+props[kind].replace('COLOR',p.i?'#e387aa':'#879ce2')+'</svg>';
@@ -542,21 +557,7 @@
     if(goal?.ready||!goal&&!p.stair)return;
     const other=pets[1-p.i];
     if(p.stair){
-      const s=p.stair;
-      // Each half gait spans one riser. Ease vertical weight transfer, keep horizontal momentum.
-      s.u=Math.min(1,s.u+dt/5.6);
-      const u=s.u, v=u<.08?u*u/.1472:u>.92?1-(1-u)**2/.1472:(u-.04)/.92;
-      const n=v*14,k=Math.floor(n),f=n-k;
-      const lift=(k+.28*f+.72*ease(f))/14;
-      const y=s.down?lift:1-lift,x=s.down?v:1-v;
-      s.phase=(n/2)%1;s.tread=n;
-      p.x=width*(.394+.143*x);
-      // Centre the soles on the painted treads, blending into the landing at each end.
-      const foot=y*14;
-      const stairY=foot<1?.47+.052*foot:foot>13?.927+.038*(foot-13):.522+.405*(foot-1)/12;
-      p.y=height*(stairY-.003*Math.sin(Math.PI*f)**2);
-      p.dir=s.down?1:-1;
-      if(u===1){p.up=!s.down;p.stair=null;p.pace=0;if(!goal)mode(p,'idle');}
+      climb(p,p.stair,dt);
       return;
     }
     const cross=p.up!==goal.up,landing=p.up?.394:.537;
@@ -571,8 +572,96 @@
       return;
     }
     p.dir=Math.sign(delta);mode(p,'walk');
-    p.pace=Math.min((p.pace||0)+dt*width*.31,width*.094,Math.sqrt(width*.64*Math.abs(delta)));
+    p.pace=Math.min((p.pace||0)+dt*width*.28,Math.min(width*.083,p.h*.423),Math.sqrt(width*.64*Math.abs(delta)));
     p.x+=p.dir*Math.min(Math.abs(delta),dt*p.pace);
+  }
+  // Nose centres traced on the 1672 x 941 background, from landing to landing.
+  const stairPixels=[[659,442],[675,466],[691,496],[708,525],[724,555],[740,584],
+    [756,615],[773,645],[789,677],[806,709],[823,741],[840,775],[857,809],[875,843],[890,880],[898,908]];
+  function tread(i,down){
+    const index=clamp(down?i:15-i,0,15);
+    const [x,y]=stairPixels[index];
+    return {x:width*x/1672,y:index===0?height*.47:index===15?floor:height*y/941};
+  }
+  function climb(p,s,dt){
+    // Sixteen alternating contacts, including bringing the trailing foot onto the landing.
+    s.u=Math.min(1,s.u+dt/6.4);
+    const n=s.u*16,i=Math.min(15,Math.floor(n)),f=n-i;
+    const a=tread(i-1,s.down),b=tread(i,s.down),c=tread(i+1,s.down);
+    const q=.75*ease(f)+.25*f;
+    p.x=(b.x+a.x*(1-q)+c.x*q)/2;
+    p.y=(b.y+a.y*(1-q)+c.y*q)/2;
+    s.step=i;s.f=f;s.tread=n;p.dir=s.down?1:-1;
+    if(s.u===1){p.up=!s.down;p.stair=null;p.pace=0;if(!p.goal)mode(p,'idle');}
+  }
+  function contacts(p){
+    const s=p.stair,L=p.h*.139;
+    const n=s?s.tread||0:p.distance/L;
+    const i=Math.floor(n),f=n-i;
+    const dir=p.dir;
+    const at=k=>s?tread(k,s.down):{x:p.x+dir*(k-n+.5)*L,y:p.y};
+    const a=at(i-1),b=at(i),c=at(i+1);
+    const swing=clamp((f-.07)/.84,0,1);
+    const x=ease(swing),arc=Math.sin(Math.PI*swing);
+    // Clear the riser before advancing uphill, delay lowering the heel downhill.
+    const y=s?ease(clamp((swing-(s.down?.38:0))/.62,0,1)):x;
+    const feet=[b,{x:a.x+(c.x-a.x)*x,y:a.y+(c.y-a.y)*y-p.h*(s?.034:.043)*arc}];
+    if(i%2)feet.reverse();
+    for(let z=0;z<2;z++)feet[z].x+=(z?1:-1)*p.h*(s?.031:.018);
+    return {feet,n,arc};
+  }
+  for(const p of pets){
+    const rig=p.rig=document.createElement('canvas');
+    rig.className='gait';rig.width=540;rig.height=780;rig.hidden=true;
+    p.el.insertBefore(rig,p.figure);p.distance=0;
+  }
+  // Render in the same 300 x 400 source coordinates as the original full-body art.
+  function drawWalk(p){
+    const ctx=p.rig.getContext('2d'),dark=!!p.i,src=sprites[p.i*2];
+    const sign=p.dir*(dark?-1:1),ahead=dark?-1:1;
+    const {feet,n,arc}=contacts(p),unit=400/p.h;
+    const pts=feet.map(v=>({x:(v.x-p.x)*unit*sign,y:(v.y-p.y)*unit}));
+    const sway=Math.cos(n*Math.PI);
+    const support=pts[Math.floor(n)%2].y;
+    const trailing=pts[1-Math.floor(n)%2].y;
+    // Follow the weight-bearing heel; the free knee folds under the skirt.
+    const pelvis=(p.stair?Math.max(support,trailing):0)-88+4*(1-arc);
+    ctx.resetTransform();ctx.clearRect(0,0,540,780);
+    ctx.setTransform(1.5*sign,0,0,1.5,270,645);
+    ctx.lineJoin=ctx.lineCap='round';
+    const outline=dark?'#26182f':'#312642',cloth=dark?'#912545':'#f6e1ee',shoe=dark?'#382339':'#fff8fc';
+    function path(d,color,stroke=outline,w=2.4){
+      const shape=new Path2D(d);ctx.fillStyle=color;ctx.fill(shape);
+      if(stroke){ctx.lineWidth=w;ctx.strokeStyle=stroke;ctx.stroke(shape);}
+    }
+    function leg(z){
+      const foot=pts[z],hx=(z?1:-1)*9*sign,hy=pelvis-5,ax=foot.x-4*ahead,ay=foot.y-21;
+      const dx=ax-hx,dy=ay-hy,len=Math.max(1,Math.hypot(dx,dy));
+      const bend=Math.min(32,Math.sqrt(Math.max(0,36*36-len*len/4)));
+      const kx=hx+dx*.5+ahead*bend*Math.max(.48,dy/len),ky=hy+dy*.5-ahead*bend*dx/len;
+      ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(.22*hx+.78*kx,.22*hy+.78*ky);ctx.quadraticCurveTo(kx,ky,.78*kx+.22*ax,.78*ky+.22*ay);ctx.lineTo(ax,ay);
+      ctx.strokeStyle=outline;ctx.lineWidth=29;ctx.stroke();ctx.strokeStyle=cloth;ctx.lineWidth=25;ctx.stroke();
+      ctx.save();ctx.translate(foot.x,foot.y);ctx.scale(ahead,1);
+      path('M-17 -32 L-3 -27 L9 -33 L8 -18 Q26 -14 22 -4 L16 -1 L-15 -1 Q-19 -6 -15 -15Z',shoe);
+      path('M-16 -6 Q2 -3 22 -8 L22 -3 Q13 0 -15 -1Z',dark?'#9b2945':'#524899',outline,1.6);
+      path('M-12 -25 L-4 -29 L3 -23 L-4 -13Z',dark?'#ac214a':'#98aeef',dark?'#f3c8dc':'#58457a',1.7);
+      ctx.restore();
+    }
+    leg(0);leg(1);
+    ctx.translate(0,pelvis);ctx.rotate((p.stair?(p.stair.down?-.024:.046):.013)*ahead+sway*.018);
+    ctx.translate(-150,-312);
+    function arm(far){
+      ctx.save();
+      if(far){ctx.translate(300,0);ctx.scale(-1,1);}
+      ctx.translate(114,231);ctx.rotate(-.62+(dark?.1:0)+sway*.33*sign);ctx.translate(-114,-231);
+      ctx.clip(new Path2D(dark?'M70 225L97 217L121 211L135 233L121 252L102 272L90 298H60Z':'M56 220L120 212L139 234L126 251L94 269L84 292H54Z'));
+      ctx.drawImage(src,0,400,300,400,0,0,300,400);ctx.restore();
+    }
+    arm(true);
+    ctx.save();
+    ctx.clip(new Path2D(dark?'M0 0H300V245L201 245L176 226L170 250L211 286L206 310L181 313L154 312L137 312L119 314L87 307L85 277L130 246L124 212L0 211Z':'M0 0H300V214L181 215L176 249L192 269L215 303L200 318L179 317L166 318L146 314L112 314L82 306L82 283L115 262L134 241L120 212L0 215Z'));
+    ctx.drawImage(src,0,400,300,400,0,0,300,400);
+    ctx.restore();arm(false);
   }
   // 0-17 are the original expressions. 18-33 and 34-49 are two 4x4 full-body sheets.
   function setFrame(p,id){
@@ -580,7 +669,7 @@
     const el=p.figure.firstElementChild,action=id>=18,cols=action?4:3;
     const index=action?(id-18)%16:id%9;
     el.classList.toggle('action',action);
-    el.classList.toggle('home',id>=34);
+    el.classList.toggle('home',id>=34&&id<50);el.classList.toggle('settle',id>=50);
     el.classList.toggle('motion',!action&&id>=9);
     el.style.backgroundPosition=(index%cols*100/(cols-1))+'% '+Math.floor(index/cols)*100/(cols-1)+'%';
     p.drawn=id;
@@ -594,27 +683,27 @@
     let id=p.pose,lift=0,tilt=0,scale=1,dx=0;
     const j=p.job,s=p.stair;
     p.seated=0;p.front=-1;
-    if(s&&!p.grab){
-      // The planted foot holds while the other clears the next tread.
-      const n=s.tread||0,phase=n%1,even=Math.floor(n)%2===0;
-      const swing=s.down?1-phase:phase;
-      const frame=swing<.16?0:swing<.47?(even?1:3):swing<.81?2:0;
-      id=18+frame;
-      tilt=p.dir*((s.down?-2:3)+1.7*Math.sin(phase*Math.PI*2));
-      dx=p.dir*.012*Math.sin(phase*Math.PI*2);
-    }else if(j&&!p.grab){
+    const stepping=!!((s||p.walking)&&!j&&!p.grab&&p.ground&&!reduced&&!world.hasAttribute('inert'));
+    p.rig.hidden=!stepping;
+    p.figure.hidden=stepping;
+    if(stepping){
+      drawWalk(p);
+      return 0;
+    }
+    if(j&&!p.grab?.moved){
       const t=time-j.start,left=j.end-time,k=j.kind;
       const margin=Math.min(t,left),ramp=ease(clamp(margin/.55,0,1));
       const beat=Math.sin(t*5);
       if(k==='sleep'||k==='wake'){
-        const d=k==='sleep'?margin:Math.min(t*2,left);
-        const sit=ease(clamp((d-.08)/.65,0,1)),lie=ease(clamp((d-.65)/1.05,0,1));
-        id=d<.15?F.low:d<.36?F.shy:d<.91?30:d<1.31?31:d<1.78?32:33;
-        lift=height*(.058*sit+.052*lie)+lie*Math.sin(t*2.4)*p.h*.006;
-        scale=1+sit*(Math.min(1,width*.116/p.h)-1)+lie*(Math.min(.95,width*.114/p.h)-Math.min(1,width*.116/p.h));
-        tilt=(1-lie)*sit*p.dir*(d<.91?3:-5);
+        const d=k==='wake'?Math.min(margin,1.18):margin;
+        const marks=[0,.12,.23,.34,.46,.59,.71,.85,1.02,1.25,1.43,1.62,1.81,1.99,2.16,2.37];
+        const pose=marks.filter(m=>d>=m).length-1;
+        const sit=ease(clamp((d-.21)/.82,0,1)),lie=ease(clamp((d-1.24)/1.12,0,1));
+        id=50+pose;
+        lift=height*(.057*sit+.052*lie)+lie*Math.sin(t*2.4)*p.h*.004;
+        tilt=-p.dir*3.5*Math.sin(lie*Math.PI);
         p.seated=sit;
-        if(lie>.3)p.front=p.x<width*.21?1:2;
+        if(lie>.65)p.front=p.x<width*.21?1:2;
       }else if(k==='bake'){
         const cycle=(t-.35)%2.55;
         id=margin<.14?F.low:margin<.29?F.reach:22+(cycle<0?0:cycle>1.92?3:[0,1,2,1][Math.floor(cycle/.16)%4]);
@@ -640,7 +729,11 @@
           lift=Math.max(0,Math.sin(f*Math.PI*2))*ramp*p.h*.055;
         }
         id=margin<.13?F.low:margin<.27?F.reach:34+homeIndex[k]+alt;
-        if(seat){lift=height*.035*ramp;p.seated=ramp;}
+        if(seat){
+          const settle=ease(clamp(margin/.95,0,1));
+          if(margin<1.08)id=50+Math.min(8,Math.floor(margin/.12));
+          lift=height*.035*settle;p.seated=settle;
+        }
         tilt=1.8*beat*ramp;
       }
     }
@@ -703,11 +796,11 @@
       const lift=paintJob(p);
       const step=p.walking?Math.sin(4*Math.PI*p.stride):0;
       const breath=reduced||!p.ground||p.grab||(!p.walking&&scenes[social?.kind])?0:p.walking?step*.012:Math.sin(time*2+p.phase)*.005;
-      const direction=p.dir*(p.i?-1:1)*(p.i&&p.job?.kind==='pillow'?-1:1);
+      const direction=p.dir*(p.i?-1:1)*(p.i&&(p.job?.kind==='pillow'||p.drawn===65)?-1:1);
       p.el.style.transform=`translate3d(${(p.x-p.w/2).toFixed(2)}px,${(p.y-p.h-lift).toFixed(2)}px,0)`;
       p.figure.style.transform=`rotate(${p.rotation+p.tilt+p.actionTilt}deg) scale(${direction*(1+p.squash-breath*.3)},${1-p.squash+breath})`;
-      const surface=p.stair?p.y:p.up?height*.47:floor,elevation=Math.max(0,surface-p.y),scale=clamp(1-elevation/650,.25,1);
-      p.shadow.style.width=p.w*.53+'px';p.shadow.style.transform=`translate3d(${p.x-p.w*.265}px,${surface-3}px,0) scale(${scale},${scale})`;p.shadow.style.opacity=(1-p.seated)*clamp(1-elevation/750,.15,1);
+      const surface=p.stair?tread(Math.floor(p.stair.tread||0),p.stair.down).y:p.up?height*.47:floor,elevation=Math.max(0,surface-p.y),scale=clamp(1-elevation/650,.25,1);
+      p.shadow.style.width=p.w*(p.stair?.25:.53)+'px';p.shadow.style.transform=`translate3d(${(p.stair?tread(Math.floor(p.stair.tread||0),p.stair.down).x-p.w*.125:p.x-p.w*.265)}px,${surface-3}px,0) scale(${scale},${scale})`;p.shadow.style.opacity=(1-p.seated)*clamp(1-elevation/750,.15,1);
       const bubbleX=clamp(p.x,110,width-110)-p.x;p.bubble.style.marginLeft=bubbleX+'px';
       p.bubble.style.bottom=`calc(100% - 4px + ${Math.abs(p.x-pets[1-p.i].x)<110&&p.i?36:0}px)`;
     }
@@ -732,7 +825,7 @@
     return img;
   }));
   const room=new Image();room.src='duplex.webp';
-  const actions=colors.flatMap(c=>['life','home'].map(tag=>{
+  const actions=colors.flatMap(c=>['life','home','settle'].map(tag=>{
     const img=new Image();img.src=c.id+'-'+tag+'.webp';return img;
   }));
   const artwork=[room,...actions,...sprites,...Object.values(sheets)];
