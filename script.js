@@ -175,6 +175,7 @@
   }
   addEventListener('blur',()=>pets.forEach(p=>release(p,null,true)));
   addEventListener('keydown',e=>{
+    if(world.hasAttribute('inert'))return;
     if(!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&/^[1-6]$/.test(e.key))requestScene(choices[Number(e.key)-1]);
     if(e.key==='Tab')pets.forEach(p=>p.el.classList.remove('pointer-focused'));
     if(e.key==='Escape')pets.forEach(p=>release(p,null,true));
@@ -384,7 +385,83 @@
   document.addEventListener('visibilitychange',()=>{last=0;accumulator=0;if(document.hidden)pets.forEach(p=>release(p,null,true));});
   // Inspection is opt-in and read-only; no debug controls or telemetry on the normal page.
   if(new URLSearchParams(location.search).has('debug'))Object.defineProperty(window,'petDebug',{value:()=>({time,paused,social:social?.kind||null,particles:particles.length,pets:pets.map(p=>({id:p.c.id,x:p.x,y:p.y,vx:p.vx,vy:p.vy,ground:p.ground,mode:p.mode,pose:p.pose,face:p.face,held:!!p.grab,w:p.w,h:p.h})),width,height,floor}),writable:false});
-  render();requestAnimationFrame(frame);
+  // Keep the simulation clock stopped until the artwork and entrance are complete.
+  const arrival=document.querySelector('#arrival');
+  const loadBar=arrival.querySelector('.track');
+  const retry=arrival.querySelector('button');
+  const sprites=colors.flatMap(c=>['','-motion'].map(suffix=>{
+    const img=new Image();
+    img.src=c.id+suffix+'.webp';
+    return img;
+  }));
+  const artwork=[...sprites,...Object.values(sheets)];
+  let ready=0,shown=0;
+  function progress(stamp){
+    const target=retry.hidden?ready/artwork.length:Math.min(.99,ready/artwork.length);
+    const delta=Math.min(60,stamp-last||16);
+    last=stamp;
+    shown=Math.min(target,shown+delta/(reduced?100:1120));
+    const value=Math.floor(shown*100);
+    loadBar.firstElementChild.style.transform='scaleX('+shown+')';
+    loadBar.setAttribute('aria-valuenow',value);
+    arrival.querySelector('.percent').textContent=value+'%';
+    if(shown<1){
+      if(retry.hidden||shown<target)requestAnimationFrame(progress);
+      return;
+    }
+    setTimeout(()=>{
+      arrival.classList.add('leaving');
+      setTimeout(enter,reduced?0:750);
+    },reduced?0:180);
+  }
+  function enter(){
+    arrival.remove();
+    let start;
+    function drop(stamp){
+      start??=stamp;
+      const t=(stamp-start)/1000;
+      for(const p of pets){
+        const u=reduced?2:(t-p.i*.14)/.88;
+        const k=clamp(u,0,1),side=p.i?-1:1;
+        const edge=p.w*.52;
+        const target=Math.max(edge,width*.31);
+        const inset=-edge+(target+edge)*(1-(1-k)**2);
+        p.x=p.i?width-inset:inset;
+        const bounce=clamp((u-1)/.34,0,1);
+        p.y=-5+(floor+5)*(.14*k+.86*k*k)-p.h*.13*4*bounce*(1-bounce);
+        p.rotation=side*(-13*(1-k)+Math.sin(k*Math.PI)*7);
+        p.squash=u<1?0:.105*Math.exp(-bounce*5)*Math.cos(bounce*9);
+        p.pose=u<1?F.air:u<1.34?F.laugh:F.idle;
+        p.shadow.style.visibility=u<.35?'hidden':'';
+      }
+      render();
+      world.style.visibility='visible';
+      if(!reduced&&t<1.43){requestAnimationFrame(drop);return;}
+      for(const p of pets){
+        p.previousX=p.x;p.squash=0;
+        if(!reduced)particle(p.x,floor-18,p.c.accent,'butterfly',5);
+      }
+      world.removeAttribute('inert');
+      last=0;
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(drop);
+  }
+  retry.onclick=()=>location.reload();
+  const timeout=setTimeout(failed,30000);
+  function failed(){
+    clearTimeout(timeout);
+    retry.hidden=false;
+    announcer.textContent='动作图片加载未完成，请重试。';
+  }
+  requestAnimationFrame(progress);
+  Promise.allSettled(artwork.map(async img=>{
+    await img.decode();
+    ready++;
+  })).then(()=>{
+    clearTimeout(timeout);
+    if(ready<artwork.length)failed();
+  });
 })();
 
 

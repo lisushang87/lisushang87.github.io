@@ -9,16 +9,51 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%237c8cd9' d='M20 21C-4-9 1 37 20 25 39 37 44-9 20 21M20 24C2 20 7 42 20 28 33 42 38 20 20 24'/%3E%3C/svg%3E">
   <link rel="preload" as="image" href="seele-motion.webp">
   <link rel="preload" as="image" href="veliona-motion.webp">
-  <link rel="stylesheet" href="style.css?v=twins-5">
+  <link rel="stylesheet" href="style.css?v=twins-6">
 </head>
 <body>
-  <main id="world" aria-label="双生人偶互动场景">
+  <section id="arrival" aria-label="加载双生人偶">
+    <div class="portal">
+      <svg class="wings" viewBox="-160 -94 320 188" aria-hidden="true">
+        <defs>
+          <linearGradient id="azure" x2=".65" y2="1"><stop stop-color="#c0f8ff"/><stop offset=".45" stop-color="#678dfc"/><stop offset="1" stop-color="#44359e"/></linearGradient>
+          <linearGradient id="ruby" x2=".65" y2="1"><stop stop-color="#ffbecf"/><stop offset=".5" stop-color="#ed497e"/><stop offset="1" stop-color="#602059"/></linearGradient>
+          <g id="wing" stroke="currentColor" stroke-linejoin="round">
+            <path d="M0 0Q-14-36-60-44C-51-33-64-10-39-6Q-24-5 0 4Z"/>
+            <path d="M-2 4Q-46-14-43 21Q-36 19-35 28Q-25 25-32 48Q-21 40-15 25Q-6 23-2 4Z"/>
+            <g fill="#fff" stroke="none"><path opacity=".8" d="M-53-38Q-26-32-8-6Q-39-16-53-38M-8 6Q-33 1-36 15Q-23 11-8 6"/>
+              <path d="M-46-25l7 8-9-3ZM-31 17l6-5-3 9Z"/><circle cx="-41" cy="-13" r="2"/><circle cx="-19" cy="15" r="1.6"/></g>
+            <path d="M-55-41Q-36-14-3 2M-31 44Q-21 15-4 5" fill="none"/>
+          </g>
+          <g id="butterfly"><g class="flutter"><use href="#wing"/><use href="#wing" transform="scale(-1 1)"/></g>
+            <path fill="currentColor" d="M0-7L3 4 0 21-3 4Z"/><path stroke="currentColor" fill="none" d="M0 0Q-1-15-12-18M0 0Q1-15 12-18"/></g>
+          <path id="glint" d="M0-7Q1 0 5 0Q1 0 0 7Q-1 0-5 0Q-1 0 0-7"/>
+        </defs>
+        <g class="orbit" fill="none" stroke="#a29bcd" stroke-width=".7">
+          <ellipse rx="134" ry="39" transform="rotate(-18)" opacity=".48"/>
+          <ellipse rx="134" ry="39" transform="rotate(18)" opacity=".36"/>
+          <circle r="76" stroke-dasharray="1 5"/>
+        </g>
+        <g fill="#9b8bce" class="spark"><use href="#glint" x="-113" y="-46"/><use href="#glint" x="109" y="49"/><use href="#glint" y="-76"/><use href="#glint" y="76"/></g>
+        <g class="fly blue"><use href="#butterfly" transform="translate(-45 9) rotate(21) scale(.85)" color="#464aab" fill="url(#azure)"/></g>
+        <g class="fly red"><use href="#butterfly" transform="translate(47 -9) rotate(-23) scale(.78)" color="#8e2859" fill="url(#ruby)"/></g>
+      </svg>
+      <div class="caption">
+        <div class="title">彼岸 <span>✧</span> 双生</div>
+        <div class="track" role="progressbar" aria-label="人偶动作加载进度" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"><div></div></div>
+        <div class="percent">0%</div>
+        <button hidden type="button">加载未完成，点击重试</button>
+      </div>
+    </div>
+  </section>
+  <noscript><style>#arrival{display:none}</style></noscript>
+  <main id="world" inert style="visibility:hidden" aria-label="双生人偶互动场景">
     <p id="instructions" class="sr-only">点击人偶互动，按住并拖动，松手抛出。键盘聚焦人偶后，回车或空格互动，上方向键跳跃，左右方向键移动。数字键 1 至 6 分别触发吃蛋糕、玩球、拥抱、贴脸、沙发小憩和猜拳。双击空白处切换双人动作。P 暂停或恢复，R 让人偶回到底部，Esc 取消拖动。</p>
     <div id="effects" aria-hidden="true"></div>
   </main>
   <div id="announcer" class="sr-only" role="status" aria-live="polite"></div>
   <noscript><p style="text-align:center;color:#756a87">开启 JavaScript，让两位小伙伴开始散步。</p></noscript>
-  <script src="script.js?v=twins-5" defer></script>
+  <script src="script.js?v=twins-6" defer></script>
 </body>
 </html>
 
