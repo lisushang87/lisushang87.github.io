@@ -118,6 +118,7 @@
 
   // Each frame includes face, hair, clothing and limbs. Both sheets share a foot anchor.
   const F={idle:0,closed:1,laugh:2,stride:3,lift:4,reverse:5,wave:6,air:7,shy:8,closeStep:9,heel:10,shortStep:11,low:12,reach:13,raised:14,pout:15,dizzy:16,curious:17};
+  const stroll=[F.closeStep,F.heel,F.shortStep,F.idle,F.shortStep,F.lift,F.closeStep,F.idle];
   function doll(c){
     return `<div class="doll ${c.id}" aria-hidden="true"></div>`;
   }
@@ -131,7 +132,7 @@
       if(!p.walking||p.lastDir!==p.dir)p.distance=0;
       p.lastDir=p.dir;
       p.distance+=travel;
-      p.stride=(p.distance/(p.h*.278))%1;
+      p.stride=(p.distance/(p.h*.345))%1;
     }
     p.walking=moving;
     const t=time-(social?.start??0);
@@ -140,7 +141,8 @@
       pose=!p.grab&&(p.mode==='hop'||social?.kind==='dance')?F.laugh:F.air;
       tilt=clamp(p.vx*.025,-22,22);
     }else if(moving){
-      pose=F.idle;
+      pose=stroll[Math.floor(p.stride*stroll.length)];
+      tilt=.65*p.dir+.8*Math.sin(p.stride*Math.PI*2);
     }else if(social&&scenes[social.kind]){
       // Hold the matching full-body standing frame as the shared pose starts and ends.
       pose=F.idle;
@@ -306,7 +308,7 @@
     ball:['fun',1,'接住啦！','这次换我扔！',[0,1,2,2,1,0,0,1,2,2,1,0]],
     hug:['embrace',0,'抱一下，好吗？','嗯，再抱一会儿。',[0,1,2,2,2,1,0]],
     cheek:['close',1,'靠近一点点…','这样够近了吗？',[0,1,2,2,1,2,1,0]],
-    sofa:['rest',2,'坐下来歇一会儿吧。','肩膀借你，晚安。',[0,0,1,1,2,2,2,1,0]],
+    sofa:['seat',2,'坐下来歇一会儿吧。','肩膀借你，晚安。',[0,0,1,1,2,2,2,1,0]],
     game:['fun',2,'石头、剪刀、布！','哼，再来一局！',[0,0,1,1,2,2,2,0]]
   };
   const choices=Object.keys(scenes);
@@ -317,7 +319,7 @@
   // relative to the centre of each 600 x 400 entry frame (in source pixels).
   const anchors={hug:[220,12],sofa:[214,10],cake:[178,14],ball:[219,5],cheek:[166,14],game:[205,2]};
   const sheets={};
-  for(const name of ['close','embrace','rest','fun']){
+  for(const name of ['close','embrace','fun']){
     const img=sheets[name]=new Image();
     img.src='pair-'+name+'.webp';
   }
@@ -329,7 +331,7 @@
     spoon.hidden=true;
     const s=social,scene=scenes[s?.kind],elapsed=s?time-s.start:0;
     const local=scene?elapsed-s.approach:0;
-    const show=scene&&local>=0&&time<s.end-.10&&sheets[scene[0]].naturalWidth;
+    const show=scene&&s.kind!=='sofa'&&local>=0&&time<s.end-.10&&sheets[scene[0]].naturalWidth;
     pair.hidden=!show;
     world.classList.toggle('paired',!!show);
     if(!show)return;
@@ -339,13 +341,10 @@
     const columns=sheet==='close'?3:4;
     let line=row,col=0;
     const sample=(track,u)=>track[Math.min(track.length-1,Math.floor(u*track.length))];
-    if(sheet==='embrace'||sheet==='rest'){
-      const sit=sheet==='rest';
-      const reach=sit?2.62:1.64, release=sit?1.84:1.32;
+    if(sheet==='embrace'){
       const remaining=s.end-time-.10;
-      const u=clamp(Math.min(local/reach,remaining/release),0,1);
-      const marks=sit?[0,.052,.10,.19,.25,.30,.35,.41,.52,.64,.78,.94]:
-                      [0,.08,.15,.22,.28,.35,.42,.50,.59,.71,.83,.95];
+      const u=clamp(Math.min(local/1.64,remaining/1.32),0,1);
+      const marks=[0,.08,.15,.22,.28,.35,.42,.50,.59,.71,.83,.95];
       const frame=marks.filter(at=>at<=u).length-1;
       line=Math.floor(frame/4);col=frame%4;
     }else if(sheet==='fun'){
@@ -359,9 +358,7 @@
     const x=clamp((pets[0].x+pets[1].x)/2-offset,h*.75,width-h*.75);
     const breathe=reduced?1:1+.005*Math.sin(local*4)*Math.sin(Math.PI*progress);
     const sway=!reduced&&sheet==='embrace'?1.9*Math.sin(local*3.6)*Math.sin(Math.PI*progress):0;
-    const settle=!reduced&&sheet==='rest'?Math.max(0,local-.88):0;
-    const spring=1-.033*Math.sin(settle*12)*Math.exp(-settle*4);
-    pair.style.cssText=`width:${h*1.5}px;height:${h}px;left:${x-h*.75}px;top:${floor-h}px;background-image:url(pair-${sheet}.webp);background-size:${columns*100}% ${columns===3?100:300}%;background-position:${col*100/(columns-1)}% ${line*50}%;transform:rotate(${sway}deg) scale(${s.flip?-1:1},${breathe*spring})`;
+    pair.style.cssText=`width:${h*1.5}px;height:${h}px;left:${x-h*.75}px;top:${floor-h}px;background-image:url(pair-${sheet}.webp);background-size:${columns*100}% ${columns===3?100:300}%;background-position:${col*100/(columns-1)}% ${line*50}%;transform:rotate(${sway}deg) scale(${s.flip?-1:1},${breathe})`;
     if(sheet==='fun'&&row===0&&progress>.11&&progress<.89){
       const phase=(progress-.11)/.39, u=phase%1;
       const dir=phase<1?1:-1,arc=ease(Math.min(1,Math.sin(u*Math.PI)*1.12));
@@ -408,7 +405,10 @@
     if(!social)return;
     if(time>=social.end){social=null;pets.forEach(p=>{p.rest=time+.3;p.decision=time+rand(1.2,2.5);p.dir=p.x<pets[1-p.i].x?-1:1;p.vx=0;mode(p,'walk');});return;}
     const s=social,t=time-s.start,a=pets[0],b=pets[1];
-    if(s.kind==='chase'){
+    if(s.kind==='sofa'){
+      for(const p of pets){p.vx=0;p.dir=p.x<width*.906?1:-1;}
+      if(!s.replied&&t>3.4){s.replied=true;say(b,scenes.sofa[3],1.8);}
+    }else if(s.kind==='chase'){
       const lead=a.x<b.x?-1:1;a.dir=lead;b.dir=Math.sign(a.x-b.x)||1;
       if(a.x<a.w*.6)a.dir=1;if(a.x>width-a.w*.6)a.dir=-1;
       a.vx=a.dir*85;b.vx=b.dir*69;a.rest=b.rest=time+1;
@@ -435,8 +435,8 @@
   }
   // Coordinates are fractions of the painted floor plan. A route survives resizes.
   const stations={
-    sleep:[1,.15],wake:[1,.15],read:[1,.458],type:[1,.598],arm:[1,.68],
-    wash:[1,.888],dry:[1,.789],pillow:[1,.126],fridge:[0,.102],
+    sleep:[1,.15],wake:[1,.15],read:[1,.497],type:[1,.596],arm:[1,.695],
+    wash:[1,.893],dry:[1,.789],pillow:[1,.126],fridge:[0,.102],
     bake:[0,.214],bun:[0,.895],tea:[0,.755],watch:[0,.665]
   };
   const props={
@@ -469,18 +469,69 @@
     p.goal={kind,up:up??!!at[0],x:x??(at[1]+(p.i&&['sleep','wake'].includes(kind)?.123:0))};
     p.rest=0;
   }
+  // A shared destination is allocated in approach order. The first resident
+  // through the stairwell takes the far spot so the second needn't pass her.
+  function arrange(){
+    const [a,b]=pets;
+    if(!a.goal||!b.goal||a.goal.up!==b.goal.up)return;
+    const up=a.goal.up,door=up?.394:.537;
+    const left=a.goal.x<b.goal.x?a:b,right=left===a?b:a;
+    let first;
+    if(!a.stair&&!b.stair&&a.up===up&&b.up===up){
+      if(left.x>right.x)[a.goal,b.goal]=[b.goal,a.goal];
+      return;
+    }
+    if(a.stair||b.stair){const moving=a.stair?a:b;first=moving.up===up?pets[1-moving.i]:moving;}
+    else if(a.up===up||b.up===up)first=a.up===up?a:b;
+    else{
+      const entry=up?.537:.394;
+      first=Math.abs(a.x/width-entry)<=Math.abs(b.x/width-entry)?a:b;
+      if((a.x/width-entry)*(b.x/width-entry)<0&&a.goal.kind==='sleep')first=a;
+    }
+    const second=first===a?b:a;
+    if(first.up!==up)second.goal.waitFor=first.i;
+    let far=left.goal.x<door&&right.goal.x>door?
+      (first.up===up?(first.x/width<door?left:right):first):
+      (left.goal.x>door?right:left);
+    if(first!==far){
+      const hold=second.goal.waitFor;
+      [first.goal,second.goal]=[second.goal,first.goal];
+      delete first.goal.waitFor;second.goal.waitFor=hold;
+    }
+  }
+  function keepSpace(){
+    const [a,b]=pets;
+    if(a.stair||b.stair||a.up!==b.up||!a.ground||!b.ground||a.grab||b.grab||
+       social&&social.kind!=='chase')return;
+    const l=a.x<=b.x?a:b,r=l===a?b:a;
+    const gap=Math.min(width*.098,a.h*.64);
+    const overlap=gap-(r.x-l.x);
+    if(overlap<=0)return;
+    const fixed=p=>p.job||p.goal?.ready||meeting&&!p.goal;
+    const share=fixed(l)?0:fixed(r)?1:l.dir>0&&r.dir>0?1:l.dir<0&&r.dir<0?0:.5;
+    const x=clamp(l.x-overlap*share,l.w/2+2,width-r.w/2-2-gap);
+    l.x=x;r.x=x+gap;
+    if(social?.kind==='chase'){l.vx=-34;r.vx=34;}
+  }
   function meet(kind){
-    const mid={cake:.243,sofa:.831,ball:.672,hug:.678,game:.292}[kind]??.685;
+    const mid={cake:.243,sofa:.866,ball:.672,hug:.678,game:.292}[kind]??.685;
     meeting=kind;
     const first=pets[0].x<pets[1].x?0:1;
-    for(const p of pets)go(p,'wait',mid+(p.i===first?-1:1)*.078,false);
+    for(const p of pets)go(p,'wait',mid+(p.i===first?-1:1)*(kind==='sofa'?.051:.078),false);
+    arrange();
   }
   function visit(x,y){
     if(panel.open||paused||pets.some(p=>p.grab)||standFirst(()=>visit(x,y)))return;
     interruptSocial();
     const up=y<.5;
     const p=pets.slice().sort((a,b)=>Math.hypot(a.x/width-x,a.y/height-y)-Math.hypot(b.x/width-x,b.y/height-y))[0];
-    if(y>.41&&x>.335&&x<.604)go(p,'watch',p.up?.655:.31,!p.up);
+    if(!up&&x>.826&&y>.66&&y<.938){meet('sofa');return;}
+    if(y>.41&&x>.335&&x<.604){
+      const other=pets[1-p.i],door=p.up?.537:.394;
+      const beyond=other.x>width*door?-1:1;
+      go(p,'watch',door+beyond*.135,!p.up);
+      if(other.up!==p.up&&Math.abs(other.x/width-door)<.115)go(other,'wait',door-beyond*.14,other.up);
+    }
     else if(up&&x<.32)go(p,'sleep',x<.21?.15:.273,true);
     else go(p,up?x<.51?'read':x<.65?'type':x<.75?'arm':x<.86?'dry':'wash':x<.13?'fridge':x<.38?'bake':x<.73?'watch':x<.84?'tea':'bun');
   }
@@ -495,6 +546,10 @@
   let afterStanding=null;
   function standFirst(next){
     let pending=false;
+    if(social?.kind==='sofa'){
+      social.end=Math.min(social.end,time+Math.min(time-social.start,1.4));
+      pending=true;
+    }
     for(const p of pets){
       const j=p.job;
       if(!j||!['sleep','wake','type','arm'].includes(j.kind))continue;
@@ -506,7 +561,7 @@
     return pending;
   }
   function schedule(){
-    if(afterStanding&&!pets.some(p=>p.job&&['sleep','wake','type','arm'].includes(p.job.kind))){
+    if(afterStanding&&!social&&!pets.some(p=>p.job&&['sleep','wake','type','arm'].includes(p.job.kind))){
       const next=afterStanding;afterStanding=null;next();return;
     }
     if(time>clockCheck){clockCheck=time+5;clock();}
@@ -525,6 +580,7 @@
     if(!event.includes(' ')){meet(event);return;}
     const tasks=event.split(' ');
     pets.forEach((p,i)=>go(p,tasks[i],tasks[i]==='pillow'&&i?.293:undefined));
+    arrange();
   }
   function beginJob(p,kind){
     p.goal=null;p.pace=0;mode(p,'idle');
@@ -564,7 +620,8 @@
     const busy=cross&&other.stair;
     const target=clamp(width*(cross?landing:goal.x),p.w*.5+2,width-p.w*.5-2);
     const delta=target-p.x;
-    if(busy&&Math.abs(delta)<p.w*.94){p.pace=0;return;}
+    const waiting=cross&&goal.waitFor===other.i&&other.up===p.up&&!other.stair&&other.goal;
+    if((busy||waiting)&&Math.abs(delta)<p.w*1.04){p.pace=0;return;}
     if(Math.abs(delta)<.4){
       p.x=target;
       if(cross){p.stair={down:p.up,u:0,phase:0};mode(p,'walk');}
@@ -584,92 +641,23 @@
     return {x:width*x/1672,y:index===0?height*.47:index===15?floor:height*y/941};
   }
   function climb(p,s,dt){
-    // Sixteen alternating contacts, including bringing the trailing foot onto the landing.
-    s.u=Math.min(1,s.u+dt/6.4);
-    const n=s.u*16,i=Math.min(15,Math.floor(n)),f=n-i;
-    const a=tread(i-1,s.down),b=tread(i,s.down),c=tread(i+1,s.down);
-    const q=.75*ease(f)+.25*f;
-    p.x=(b.x+a.x*(1-q)+c.x*q)/2;
-    p.y=(b.y+a.y*(1-q)+c.y*q)/2;
-    s.step=i;s.f=f;s.tread=n;p.dir=s.down?1:-1;
+    // Each frame is a complete illustration. The shoe baseline moves only
+    // during transfer, between two adjacent painted treads.
+    s.u=Math.min(1,s.u+dt/6.45);
+    const n=s.u*15,i=Math.min(14,Math.floor(n)),f=n-i;
+    const a=tread(i,s.down),b=tread(i+1,s.down);
+    const q=ease(clamp((f-(s.down?.23:.39))/(s.down?.43:.48),0,1));
+    p.x=a.x+(b.x-a.x)*ease(f);
+    p.y=a.y+(b.y-a.y)*q;
+    s.f=f;s.tread=i+(q>.5?1:0);p.dir=s.down?1:-1;
     if(s.u===1){p.up=!s.down;p.stair=null;p.pace=0;if(!p.goal)mode(p,'idle');}
   }
-  function contacts(p){
-    const s=p.stair,L=p.h*.139;
-    const n=s?s.tread||0:p.distance/L;
-    const i=Math.floor(n),f=n-i;
-    const dir=p.dir;
-    const at=k=>s?tread(k,s.down):{x:p.x+dir*(k-n+.5)*L,y:p.y};
-    const a=at(i-1),b=at(i),c=at(i+1);
-    const swing=clamp((f-.07)/.84,0,1);
-    const x=ease(swing),arc=Math.sin(Math.PI*swing);
-    // Clear the riser before advancing uphill, delay lowering the heel downhill.
-    const y=s?ease(clamp((swing-(s.down?.38:0))/.62,0,1)):x;
-    const feet=[b,{x:a.x+(c.x-a.x)*x,y:a.y+(c.y-a.y)*y-p.h*(s?.034:.043)*arc}];
-    if(i%2)feet.reverse();
-    for(let z=0;z<2;z++)feet[z].x+=(z?1:-1)*p.h*(s?.031:.018);
-    return {feet,n,arc};
-  }
-  for(const p of pets){
-    const rig=p.rig=document.createElement('canvas');
-    rig.className='gait';rig.width=540;rig.height=780;rig.hidden=true;
-    p.el.insertBefore(rig,p.figure);p.distance=0;
-  }
-  // Render in the same 300 x 400 source coordinates as the original full-body art.
-  function drawWalk(p){
-    const ctx=p.rig.getContext('2d'),dark=!!p.i,src=sprites[p.i*2];
-    const sign=p.dir*(dark?-1:1),ahead=dark?-1:1;
-    const {feet,n,arc}=contacts(p),unit=400/p.h;
-    const pts=feet.map(v=>({x:(v.x-p.x)*unit*sign,y:(v.y-p.y)*unit}));
-    const sway=Math.cos(n*Math.PI);
-    const support=pts[Math.floor(n)%2].y;
-    const trailing=pts[1-Math.floor(n)%2].y;
-    // Follow the weight-bearing heel; the free knee folds under the skirt.
-    const pelvis=(p.stair?Math.max(support,trailing):0)-88+4*(1-arc);
-    ctx.resetTransform();ctx.clearRect(0,0,540,780);
-    ctx.setTransform(1.5*sign,0,0,1.5,270,645);
-    ctx.lineJoin=ctx.lineCap='round';
-    const outline=dark?'#26182f':'#312642',cloth=dark?'#912545':'#f6e1ee',shoe=dark?'#382339':'#fff8fc';
-    function path(d,color,stroke=outline,w=2.4){
-      const shape=new Path2D(d);ctx.fillStyle=color;ctx.fill(shape);
-      if(stroke){ctx.lineWidth=w;ctx.strokeStyle=stroke;ctx.stroke(shape);}
-    }
-    function leg(z){
-      const foot=pts[z],hx=(z?1:-1)*9*sign,hy=pelvis-5,ax=foot.x-4*ahead,ay=foot.y-21;
-      const dx=ax-hx,dy=ay-hy,len=Math.max(1,Math.hypot(dx,dy));
-      const bend=Math.min(32,Math.sqrt(Math.max(0,36*36-len*len/4)));
-      const kx=hx+dx*.5+ahead*bend*Math.max(.48,dy/len),ky=hy+dy*.5-ahead*bend*dx/len;
-      ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(.22*hx+.78*kx,.22*hy+.78*ky);ctx.quadraticCurveTo(kx,ky,.78*kx+.22*ax,.78*ky+.22*ay);ctx.lineTo(ax,ay);
-      ctx.strokeStyle=outline;ctx.lineWidth=29;ctx.stroke();ctx.strokeStyle=cloth;ctx.lineWidth=25;ctx.stroke();
-      ctx.save();ctx.translate(foot.x,foot.y);ctx.scale(ahead,1);
-      path('M-17 -32 L-3 -27 L9 -33 L8 -18 Q26 -14 22 -4 L16 -1 L-15 -1 Q-19 -6 -15 -15Z',shoe);
-      path('M-16 -6 Q2 -3 22 -8 L22 -3 Q13 0 -15 -1Z',dark?'#9b2945':'#524899',outline,1.6);
-      path('M-12 -25 L-4 -29 L3 -23 L-4 -13Z',dark?'#ac214a':'#98aeef',dark?'#f3c8dc':'#58457a',1.7);
-      ctx.restore();
-    }
-    leg(0);leg(1);
-    ctx.translate(0,pelvis);ctx.rotate((p.stair?(p.stair.down?-.024:.046):.013)*ahead+sway*.018);
-    ctx.translate(-150,-312);
-    function arm(far){
-      ctx.save();
-      if(far){ctx.translate(300,0);ctx.scale(-1,1);}
-      ctx.translate(114,231);ctx.rotate(-.62+(dark?.1:0)+sway*.33*sign);ctx.translate(-114,-231);
-      ctx.clip(new Path2D(dark?'M70 225L97 217L121 211L135 233L121 252L102 272L90 298H60Z':'M56 220L120 212L139 234L126 251L94 269L84 292H54Z'));
-      ctx.drawImage(src,0,400,300,400,0,0,300,400);ctx.restore();
-    }
-    arm(true);
-    ctx.save();
-    ctx.clip(new Path2D(dark?'M0 0H300V245L201 245L176 226L170 250L211 286L206 310L181 313L154 312L137 312L119 314L87 307L85 277L130 246L124 212L0 211Z':'M0 0H300V214L181 215L176 249L192 269L215 303L200 318L179 317L166 318L146 314L112 314L82 306L82 283L115 262L134 241L120 212L0 215Z'));
-    ctx.drawImage(src,0,400,300,400,0,0,300,400);
-    ctx.restore();arm(false);
-  }
-  // 0-17 are the original expressions. 18-33 and 34-49 are two 4x4 full-body sheets.
   function setFrame(p,id){
     if(p.drawn===id)return;
     const el=p.figure.firstElementChild,action=id>=18,cols=action?4:3;
     const index=action?(id-18)%16:id%9;
     el.classList.toggle('action',action);
-    el.classList.toggle('home',id>=34&&id<50);el.classList.toggle('settle',id>=50);
+    el.classList.toggle('home',id>=34&&id<50);el.classList.toggle('settle',id>=50&&id<66);el.classList.toggle('room',id>=66);
     el.classList.toggle('motion',!action&&id>=9);
     el.style.backgroundPosition=(index%cols*100/(cols-1))+'% '+Math.floor(index/cols)*100/(cols-1)+'%';
     p.drawn=id;
@@ -683,12 +671,22 @@
     let id=p.pose,lift=0,tilt=0,scale=1,dx=0;
     const j=p.job,s=p.stair;
     p.seated=0;p.front=-1;
-    const stepping=!!((s||p.walking)&&!j&&!p.grab&&p.ground&&!reduced&&!world.hasAttribute('inert'));
-    p.rig.hidden=!stepping;
-    p.figure.hidden=stepping;
-    if(stepping){
-      drawWalk(p);
-      return 0;
+    if(s&&!p.grab){
+      const f=s.f||0;
+      id=s.down?(f<.13?70:f<.46?71:f<.84?72:73):(f<.12?66:f<.35?67:f<.65?68:f<.88?69:66);
+    }
+    if(social?.kind==='sofa'){
+      const d=Math.min(time-social.start,social.end-time);
+      const sit=ease(clamp((d-.18)/1.04,0,1));
+      const left=p.x<width*.906;
+      const target=width*(left?.865:.944);
+      const h=Math.min(p.h,width*.146);
+      id=d<.87?50+Math.floor(d/.13):d<1.52?74:d<2.15?75:d<2.83?76:77;
+      scale=1+(h/p.h-1)*sit;
+      lift=(floor-height*.813-h*.195)*sit;
+      dx=(target-p.x)*sit/p.w;
+      p.seated=sit;
+      tilt=p.dir*1.4*sit;
     }
     if(j&&!p.grab?.moved){
       const t=time-j.start,left=j.end-time,k=j.kind;
@@ -696,14 +694,15 @@
       const beat=Math.sin(t*5);
       if(k==='sleep'||k==='wake'){
         const d=k==='wake'?Math.min(margin,1.18):margin;
-        const marks=[0,.12,.23,.34,.46,.59,.71,.85,1.02,1.25,1.43,1.62,1.81,1.99,2.16,2.37];
-        const pose=marks.filter(m=>d>=m).length-1;
-        const sit=ease(clamp((d-.21)/.82,0,1)),lie=ease(clamp((d-1.24)/1.12,0,1));
-        id=50+pose;
-        lift=height*(.057*sit+.052*lie)+lie*Math.sin(t*2.4)*p.h*.004;
-        tilt=-p.dir*3.5*Math.sin(lie*Math.PI);
+        const sit=ease(clamp((d-.21)/.86,0,1)),lie=ease(clamp((d-1.1)/1.17,0,1));
+        id=d<.86?50+Math.floor(d/.125):d<1.18?74:d<1.44?76:d<1.66?77:d<1.91?78:d<2.13?79:d<2.36?80:81;
+        const h=Math.min(p.h,width*(p.i?.126:.139),height*.26);
+        scale=1+(h/p.h-1)*sit;
+        const seat=height*.359+.19*h;
+        lift=(height*.47-seat)*sit+(seat-height*.386)*lie;
+        tilt=-p.dir*2.4*Math.sin(lie*Math.PI);
         p.seated=sit;
-        if(lie>.65)p.front=p.x<width*.21?1:2;
+        if(lie>.7)p.front=p.x<width*.21?1:2;
       }else if(k==='bake'){
         const cycle=(t-.35)%2.55;
         id=margin<.14?F.low:margin<.29?F.reach:22+(cycle<0?0:cycle>1.92?3:[0,1,2,1][Math.floor(cycle/.16)%4]);
@@ -738,7 +737,8 @@
       }
     }
     setFrame(p,id);
-    p.figure.style.translate=(dx*100)+'% 0';
+    p.seatShift=social?.kind==='sofa'?dx*p.w:0;
+    p.figure.style.translate=(p.seatShift?0:dx*100)+'% 0';
     p.figure.style.scale=String(scale);
     p.actionTilt=reduced?0:tilt;
     return lift;
@@ -771,6 +771,7 @@
       p.rotation+=(0-p.rotation)*Math.min(1,dt*6);p.squash*=Math.exp(-9*dt);
       if(Math.abs(p.vx)>10)p.dir=Math.sign(p.vx);
     }
+    keepSpace();
     for(const p of pets)advancePose(p,dt);
     for(let i=particles.length-1;i>=0;i--){const f=particles[i];f.age+=dt;if(f.age>f.life){f.el.remove();particles.splice(i,1);continue;}f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=20*dt;}
   }
@@ -795,9 +796,9 @@
     for(const p of pets){
       const lift=paintJob(p);
       const step=p.walking?Math.sin(4*Math.PI*p.stride):0;
-      const breath=reduced||!p.ground||p.grab||(!p.walking&&scenes[social?.kind])?0:p.walking?step*.012:Math.sin(time*2+p.phase)*.005;
+      const breath=reduced||!p.ground||p.grab||(!p.walking&&scenes[social?.kind])?0:p.walking?step*.005:Math.sin(time*2+p.phase)*.005;
       const direction=p.dir*(p.i?-1:1)*(p.i&&(p.job?.kind==='pillow'||p.drawn===65)?-1:1);
-      p.el.style.transform=`translate3d(${(p.x-p.w/2).toFixed(2)}px,${(p.y-p.h-lift).toFixed(2)}px,0)`;
+      p.el.style.transform=`translate3d(${(p.x-p.w/2+p.seatShift).toFixed(2)}px,${(p.y-p.h-lift).toFixed(2)}px,0)`;
       p.figure.style.transform=`rotate(${p.rotation+p.tilt+p.actionTilt}deg) scale(${direction*(1+p.squash-breath*.3)},${1-p.squash+breath})`;
       const surface=p.stair?tread(Math.floor(p.stair.tread||0),p.stair.down).y:p.up?height*.47:floor,elevation=Math.max(0,surface-p.y),scale=clamp(1-elevation/650,.25,1);
       p.shadow.style.width=p.w*(p.stair?.25:.53)+'px';p.shadow.style.transform=`translate3d(${(p.stair?tread(Math.floor(p.stair.tread||0),p.stair.down).x-p.w*.125:p.x-p.w*.265)}px,${surface-3}px,0) scale(${scale},${scale})`;p.shadow.style.opacity=(1-p.seated)*clamp(1-elevation/750,.15,1);
@@ -825,7 +826,7 @@
     return img;
   }));
   const room=new Image();room.src='duplex.webp';
-  const actions=colors.flatMap(c=>['life','home','settle'].map(tag=>{
+  const actions=colors.flatMap(c=>['life','home','settle','room'].map(tag=>{
     const img=new Image();img.src=c.id+'-'+tag+'.webp';return img;
   }));
   const artwork=[room,...actions,...sprites,...Object.values(sheets)];

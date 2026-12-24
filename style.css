@@ -174,7 +174,7 @@ html.quiet *{animation:none!important;transition:none!important}
 .front.bedR{clip-path:polygon(23% 37.5%,24% 36.5%,30% 36.5%,31.6% 37.6%,31.6% 42.6%,23% 42.6%)}
 .seele.action.settle{background-image:url(seele-settle.webp)}
 .veliona.action.settle{background-image:url(veliona-settle.webp)}
-.gait{position:absolute;pointer-events:none;width:calc(var(--h)*.9);height:130%;top:-7.5%;left:calc(50% - var(--h)*.45);filter:drop-shadow(0 2px 2px #49234b26)}
-.paired .gait{visibility:hidden}
 #world::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:5;background:#fff9e9;mix-blend-mode:soft-light;opacity:.15}
 #world[data-light=night]::after{opacity:.21}
+.seele.action.room{background-image:url(seele-room.webp)}
+.veliona.action.room{background-image:url(veliona-room.webp)}
