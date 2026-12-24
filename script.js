@@ -45,6 +45,9 @@
       const gait=p.i?smallSteps:steps;
       pose=gait[Math.floor(p.stride*gait.length)];
       tilt=p.dir*1.4+Math.sin(p.stride*Math.PI*2)*1.8;
+    }else if(social&&scenes[social.kind]){
+      // Hold the matching full-body standing frame as the shared pose starts and ends.
+      pose=F.idle;
     }else if(social?.kind==='greet'){
       const wave=t-.12*p.i;
       // Lift and lower along the same arc, with a small wave at the top.
@@ -199,25 +202,26 @@
   const rotation=['cake','hug','greet','ball','cheek','dance','sofa','game','chase','nuzzle'];
   const pair=document.createElement('div');
   pair.className='pair';pair.hidden=true;pair.setAttribute('aria-hidden','true');world.append(pair);
+  // Distances between the two standing foot anchors, and their midpoint
+  // relative to the centre of each 600 x 400 entry frame (in source pixels).
+  const anchors={hug:[220,12],sofa:[214,10],cake:[178,14],ball:[219,5],cheek:[166,14],game:[205,2]};
   const sheets={};
   for(const name of ['close','embrace','rest','fun']){
     const img=sheets[name]=new Image();
-    img.src='together-'+name+'.webp';
+    img.src='pair-'+name+'.webp';
   }
   function drawPair(){
     const s=social,scene=scenes[s?.kind],elapsed=s?time-s.start:0;
     const local=scene?elapsed-s.approach:0;
     const show=scene&&local>=0&&time<s.end-.10&&sheets[scene[0]].naturalWidth;
     pair.hidden=!show;
-    const blend=show?(reduced?1:clamp(Math.min(local,s.end-time-.10)/.115,0,1)):0;
-    world.style.setProperty('--solo',String(1-blend));
     world.classList.toggle('paired',!!show);
     if(!show)return;
     const [sheet,row,,,frames]=scene;
     const progress=local/(s.end-s.start-s.approach-.10);
         // The timing is deliberately asymmetric: settle slowly, rise a little faster.
     const columns=sheet==='close'?3:4;
-    let factor=1.07,line=row,col=0;
+    let line=row,col=0;
     const sample=(track,u)=>track[Math.min(track.length-1,Math.floor(u*track.length))];
     if(sheet==='embrace'||sheet==='rest'){
       const sit=sheet==='rest';
@@ -228,21 +232,20 @@
                       [0,.08,.15,.22,.28,.35,.42,.50,.59,.71,.83,.95];
       const frame=marks.filter(at=>at<=u).length-1;
       line=Math.floor(frame/4);col=frame%4;
-      factor=sit?1.04:1.08;
     }else if(sheet==='fun'){
-      factor=1.08;
       if(row===0)col=sample([0,0,1,2,3,3,3,2,1,1,2,3,3,3,2,1,0],progress);
       if(row===1)col=sample([0,0,0,1,2,3,3,3,2,1],(progress*3)%1);
       if(row===2)col=sample([0,0,1,0,1,0,1,2,2,2,3,3,3,3,3,2,1,0],progress);
     }else col=sample(frames,progress);
 
-    const h=Math.min(pets[0].h*factor,width/1.58);
-    const x=clamp((pets[0].x+pets[1].x)/2,h*.77,width-h*.77);
-    const breathe=reduced?1:1+.009*Math.sin(elapsed*4);
+    const h=pets[0].h;
+    const offset=anchors[s.kind][1]*h/400*(s.flip?-1:1);
+    const x=clamp((pets[0].x+pets[1].x)/2-offset,h*.75,width-h*.75);
+    const breathe=reduced?1:1+.005*Math.sin(local*4)*Math.sin(Math.PI*progress);
     const sway=!reduced&&sheet==='embrace'?1.9*Math.sin(local*3.6)*Math.sin(Math.PI*progress):0;
     const settle=!reduced&&sheet==='rest'?Math.max(0,local-.88):0;
     const spring=1-.033*Math.sin(settle*12)*Math.exp(-settle*4);
-    pair.style.cssText=`opacity:${blend};width:${h*1.5}px;height:${h}px;left:${x-h*.75}px;top:${floor-h}px;background-image:url(together-${sheet}.webp);background-size:${columns*100}% 300%;background-position:${col*100/(columns-1)}% ${line*50}%;transform:rotate(${sway}deg) scale(${s.flip?-1:1},${breathe*spring})`;
+    pair.style.cssText=`width:${h*1.5}px;height:${h}px;left:${x-h*.75}px;top:${floor-h}px;background-image:url(pair-${sheet}.webp);background-size:${columns*100}% ${columns===3?100:300}%;background-position:${col*100/(columns-1)}% ${line*50}%;transform:rotate(${sway}deg) scale(${s.flip?-1:1},${breathe*spring})`;
     if(!s.replied&&progress>.44){
       s.replied=true;say(pets[1],scene[3],2);
       if(!reduced)particle(x,floor-h*.85,'#d18da8',['close','embrace','rest'].includes(sheet)?'heart':'star',3);
@@ -284,13 +287,13 @@
       if(a.x<a.w*.6)a.dir=1;if(a.x>width-a.w*.6)a.dir=-1;
       a.vx=a.dir*85;b.vx=b.dir*69;a.rest=b.rest=time+1;
     }else{
-      const distance=a.w*(scenes[s.kind] ? ({hug:.73,sofa:.70,cake:.62,ball:.75,cheek:.56,game:.65}[s.kind]) : s.kind==='nuzzle'?.52:.73);
+      const distance=scenes[s.kind]?a.h*anchors[s.kind][0]/400:a.w*(s.kind==='nuzzle'?.52:.73);
       const left=s.flip?b:a,right=left===a?b:a;
       const edge=scenes[s.kind]?Math.min(width*.5,a.h*.83):distance/2+a.w*.5;
       const mid=clamp(s.mid,edge,width-edge);
       if(scenes[s.kind]){
         // Short acceleration, steady walk and a final deceleration before contact.
-        const u=clamp(t/s.approach,0,1);
+        const u=clamp(t/(s.approach-.105),0,1);
         const k=u<.2?3.125*u*u:u>.8?1-3.125*(1-u)**2:(u-.1)/.8;
         for(const p of pets){
           const target=mid+(p===left?-1:1)*distance/2;
@@ -366,7 +369,7 @@
         p.drawn=pose;
       }
       const step=p.walking?Math.sin(4*Math.PI*p.stride):0;
-      const breath=reduced||!p.ground||p.grab?0:p.walking?step*.012:Math.sin(time*2+p.phase)*.005;
+      const breath=reduced||!p.ground||p.grab||(!p.walking&&scenes[social?.kind])?0:p.walking?step*.012:Math.sin(time*2+p.phase)*.005;
       const direction=p.dir*(p.i?-1:1);
       p.el.style.transform=`translate3d(${(p.x-p.w/2).toFixed(2)}px,${(p.y-p.h).toFixed(2)}px,0)`;
       p.figure.style.transform=`rotate(${p.rotation+p.tilt}deg) scale(${direction*(1+p.squash-breath*.3)},${1-p.squash+breath})`;
