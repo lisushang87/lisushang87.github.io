@@ -1,4 +1,4 @@
-/* Layered character artwork and browser simulation. No game assets, remote scripts or tracking.
+/* Full-body sprite animation and browser simulation. No game assets, remote scripts or tracking.
  * Character inspiration: Honkai Impact 3rd / Seele / Stygian Nymph (HoYoverse).
  * Pointer release velocity uses a short, time-weighted motion window; physics runs at 120 Hz.
  */
@@ -13,48 +13,61 @@
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const CONFIG = {gravity:1800,bounce:.32,wallBounce:.60,maxThrow:2100,step:1/120,maxParticles:64};
   const colors = [
-    {id:'seele',name:'希儿',accent:'#7e9be8',outline:'#41415c',hair:'#252b48',tip:'#718bd0',eye:'#518bcf',dress:'#fcfbff',fold:'#d4daf2',trim:'#879eda',ribbon:'#8da9e7'},
-    {id:'veliona',name:'另一个希儿',accent:'#ce738f',outline:'#433448',hair:'#282538',tip:'#925070',eye:'#c64d76',dress:'#383347',fold:'#252234',trim:'#d07b93',ribbon:'#a94e70'}
+    {id:'seele',name:'希儿',accent:'#7e9be8',outline:'#41415c'},
+    {id:'veliona',name:'另一个希儿',accent:'#ce738f',outline:'#433448'}
   ];
 
-  // Paths and pivots use the original 1448 x 1086 artwork coordinates.
-  function doll(c) {
-    const dark=c.id==='veliona', id=c.id, x=dark?1000:470;
-    const part=(name,a,b,d)=>`<g class="${name}" style="transform-origin:${a}px ${b}px"><clipPath id="${id}-${name}"><path d="${d}Z"/></clipPath><use href="#${id}-art" clip-path="url(#${id}-${name})"/></g>`;
-    const [left,right]=dark?[901,1046]:[476,608];
-    const mouth=dark?966:554;
-    const eyes=[left,right].map((u,i)=>{
-      const y=dark?(i?418:445):(i?422:440);
-      return `<g transform="translate(${u} ${y})"><ellipse rx="54" ry="47" fill="#ffebe6"/><path d="M-37 4Q0 -27 37 4" fill="none" stroke="#341c38" stroke-width="10" stroke-linecap="round"/></g>`;
-    });
-    const face=(state,details)=>`<g class="face-state face-${state}">${details}</g>`;
-    const lips=(d)=>`<g transform="translate(${mouth} ${dark?510:501})"><ellipse rx="23" ry="14" fill="#ffebe6"/><path d="${d}" fill="#ed929e" stroke="#983c58" stroke-width="4" stroke-linecap="round"/></g>`;
-    const closed=eyes.join('');
-    const expressions=face('happy',closed+lips('M-17 -3H17Q0 34 -17 -3'))+
-      face('sleepy',closed)+face('shy',closed+lips('M-12 0Q0 10 12 0'))+
-      face('pout',lips('M-14 5Q0 -9 14 5'))+face('surprised',lips('M-10 0a10 14 0 1 0 20 0a10 14 0 1 0 -20 0'))+
-      face('smug',eyes[0]+lips('M-14 0Q4 12 18 -7'))+face('curious',lips('M-6 0a6 6 0 1 0 12 0a6 6 0 1 0 -12 0'))+
-      face('dizzy',[left,right].map(u=>`<path transform="translate(${u} 438)" d="M0 0q12 -12 16 0t-16 18t-25 -20t30 -30t35 39" stroke="#432643" stroke-width="9" fill="#ffeae6"/>`).join(''));
-    const split=dark?991:475;
-    const legs=part('leg-l',split-42,877,`M${split-110} 878h110v207h-110`)+part('leg-r',split+42,877,`M${split} 878h110v207h-110`);
-    const arms=dark?
-      part('arm-l',911,639,'M884 590L944 609 929 683 878 762 861 815 786 818 794 671')+
-      part('arm-r',1087,640,'M1064 602L1120 590 1199 757 1201 810 1138 815 1126 755 1065 684'):
-      part('arm-l',382,641,'M350 591L421 602 402 681 341 762 310 822 251 822 239 674')+
-      part('arm-r',565,641,'M538 602L591 591 692 754 683 824 625 815 598 756 542 682');
-    const dress=dark?'M932 548L1067 548 1064 610 1066 683 1126 755 1140 805 1180 817 1170 860 1102 887 1040 892 1000 896 958 888 900 890 813 853 808 817 859 805 877 760 928 680':
-      'M405 548L550 548 543 683 600 754 627 811 658 819 635 857 562 887 516 887 475 896 427 887 378 889 302 864 285 818 312 810 342 760 402 681';
-    const head=dark?'M735 0H1447V551L1281 526 1207 582 1080 584 1028 556 977 551 946 552 903 594 758 608 730 501 729 428 736 355':
-      'M0 0H727L733 357 726 430 730 510 687 573 550 559 492 550 430 581 270 590 90 541 0 550';
-    const ribbon=dark?part('ribbon',1242,532,'M1225 563L1279 522 1448 550V885H1247'):part('ribbon',137,490,'M0 546L144 472 192 510 130 774H0');
-    return `<svg class="doll" viewBox="${x-421} 0 842 1086" aria-hidden="true">
-      <defs><image id="${id}-art" width="1448" height="1086" href="twins.webp"/></defs>
-      <g transform="${dark?'translate(2000 0) scale(-1 1)':''}">
-      ${ribbon}${legs}
-      <ellipse cx="${x}" cy="616" rx="100" ry="62" fill="#ffe4de"/><path fill="${c.dress}" d="M${x-91} 610h182l67 209h-316Z"/>
-      ${part('bodice',x,700,dress)}${arms}
-      <g class="head" style="transform-origin:${x}px 549px">${part('portrait',x,549,head)}
-      ${expressions}<g class="blink-lids">${closed}</g></g></g></svg>`;
+  // Each frame includes face, hair, clothing and limbs. Both sheets share a foot anchor.
+  const F={idle:0,closed:1,laugh:2,stride:3,lift:4,reverse:5,wave:6,air:7,shy:8,closeStep:9,heel:10,shortStep:11,low:12,reach:13,raised:14,pout:15,dizzy:16,curious:17};
+  const steps=[F.shortStep,F.stride,F.shortStep,F.heel,F.closeStep,F.reverse,F.closeStep,F.lift];
+  const smallSteps=[F.closeStep,F.heel,F.shortStep,F.closeStep,F.lift,F.shortStep];
+  function doll(c){
+    return `<div class="doll ${c.id}" aria-hidden="true"></div>`;
+  }
+  function advancePose(p,dt){
+    const travel=p.x-(p.previousX??p.x);
+    p.previousX=p.x;
+    const speed=Math.min(130,Math.abs(travel)/dt);
+    const moving=p.ground&&!p.grab&&speed>8&&!reduced;
+    if(social?.kind!=="greet"||moving)p.waveStart=null;
+    if(moving){
+      if(!p.walking)p.stride=0;
+      // Preserve phase when switching between a stroll and a chase.
+      p.stride=(p.stride+dt*clamp(speed/(p.h*(p.i?.20:.26)),.88,2.15))%1;
+    }
+    p.walking=moving;
+    const t=time-(social?.start??0);
+    let pose=F.idle,tilt=0;
+    if(p.grab||!p.ground){
+      pose=!p.grab&&(p.mode==='hop'||social?.kind==='dance')?F.laugh:F.air;
+      tilt=clamp(p.vx*.025,-22,22);
+    }else if(moving){
+      const gait=p.i?smallSteps:steps;
+      pose=gait[Math.floor(p.stride*gait.length)];
+      tilt=p.dir*1.4+Math.sin(p.stride*Math.PI*2)*1.8;
+    }else if(social?.kind==='greet'){
+      const wave=t-.12*p.i;
+      // Lift and lower along the same arc, with a small wave at the top.
+      p.waveStart??=wave;
+      const ramp=Math.min(wave-p.waveStart,3.14-wave);
+      const raised=Math.sin(wave*12)>0?F.wave:F.raised;
+      pose=ramp<.05?F.idle:ramp<.10?F.low:ramp<.20?F.reach:ramp<.30?F.raised:raised;
+      tilt=p.dir*(ramp>.2?Math.sin(wave*6)*2.3:0);
+    }else if(social?.kind==='nuzzle'){
+      pose=F.shy;tilt=p.dir*4;
+    }else if(social?.kind==='dance'){
+      pose=Math.sin(t*5+p.i*.5)>0?F.laugh:F.wave;
+      tilt=Math.sin(t*5+p.i)*8;
+    }else if(p.face==='sleepy'||(time<p.blinkEnd&&p.face==='neutral')){
+      pose=F.closed;tilt=p.face==='sleepy'?p.dir*3:0;
+    }else if(p.face==='happy'||p.face==='smug')pose=F.laugh;
+    else if(p.face==='shy')pose=F.shy;
+    else if(p.face==='pout')pose=F.pout;
+    else if(p.face==='surprised'||p.face==='dizzy'){
+      pose=p.face==='dizzy'?F.dizzy:F.curious;tilt=Math.sin(time*13)*5;
+    }else if(p.face==='curious')pose=F.curious;
+    p.pose=pose;
+    p.tilt+=((reduced?0:tilt)-p.tilt)*(1-Math.exp(-dt*16));
   }
   let width=innerWidth,height=innerHeight,floor=height-8,time=0,paused=false,accumulator=0,last=0;
   let nextSocial=5,social=null,socialCount=0;
@@ -68,7 +81,7 @@
     el.innerHTML=`<div class="figure">${doll(c)}</div><div class="bubble" aria-hidden="true"></div>`;
     const shadow=document.createElement('div');shadow.className='shadow';shadow.setAttribute('aria-hidden','true');
     world.append(shadow,el);
-    return {i,c,el,shadow,figure:el.querySelector('.figure'),bubble:el.querySelector('.bubble'),x:width*(i?.64:.36),y:floor,vx:0,vy:0,w:140,h:181,dir:i?-1:1,ground:true,mode:'idle',face:'neutral',faceEnd:0,talkEnd:0,decision:1+i,rest:0,blinkAt:rand(1,4),blinkEnd:0,phase:rand(0,6),squash:0,rotation:0,grab:null,clicks:0};
+    return {pose:0,tilt:0,stride:0,walking:false,i,c,el,shadow,figure:el.querySelector('.figure'),bubble:el.querySelector('.bubble'),x:width*(i?.64:.36),y:floor,vx:0,vy:0,w:140,h:181,dir:i?-1:1,ground:true,mode:'idle',face:'neutral',faceEnd:0,talkEnd:0,decision:1+i,rest:0,blinkAt:rand(1,4),blinkEnd:0,phase:rand(0,6),squash:0,rotation:0,grab:null,clicks:0};
   });
   function say(p,text,seconds=2.4){p.bubble.textContent=text;p.talkEnd=time+seconds;p.el.classList.add('talking');}
   function mood(p,face,seconds=2){p.face=face;p.faceEnd=time+seconds;p.el.dataset.face=face;}
@@ -214,7 +227,6 @@
       if(p.talkEnd<time)p.el.classList.remove('talking');
       if(p.faceEnd<time&&p.face!=='neutral'&&!p.grab)mood(p,'neutral',99);
       if(time>p.blinkAt){p.blinkEnd=time+.13;p.blinkAt=time+rand(2.3,5.5);}
-      p.el.classList.toggle('blink',time<p.blinkEnd);
       if(p.grab)continue;
       think(p);
       if(p.ground)p.vy=0;
@@ -246,26 +258,22 @@
         for(const q of pets){if(q.vy< -15||q.y<floor-.5){q.ground=false;mode(q,'fall');}else if(q.ground){q.y=floor;q.vy=0;}}
       }
     }
+    for(const p of pets)advancePose(p,dt);
     for(let i=particles.length-1;i>=0;i--){const f=particles[i];f.age+=dt;if(f.age>f.life){f.el.remove();particles.splice(i,1);continue;}f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=20*dt;}
   }
   function render(){
     for(const p of pets){
-      const moving=p.ground&&Math.abs(p.vx)>9&&!p.grab;const cycle=time*(social?.kind==='chase'?14:9)+p.phase;
-      const walk=moving&&!reduced?Math.sin(cycle):0;
-      let ll=walk*19,lr=-ll,al=-walk*14,ar=walk*14,head=p.face==='curious'?Math.sin(time*1.4)*5:Math.sin(time*1.5+p.i)*1.6;
-      let bob=moving?-Math.abs(Math.sin(cycle))*2:Math.sin(time*2+p.i)*.65,rot=p.rotation;
-      if(p.grab){al=-40;ar=40;ll=Math.sin(time*12)*10;lr=-ll;head=-4;}
-      else if(!p.ground){al=-53;ar=53;ll=-9;lr=12;rot+=clamp(p.vx*.025,-24,24);bob=0;}
-      if(p.face==='sleepy'){head=8;al=8;ar=-8;}
-      if(social&&!p.grab){
-        const s=social.kind;if(s==='greet'){al=-45+Math.sin(time*9)*15;ar=10;}
-        if(s==='nuzzle'){head=p.dir*9;al=-15;ar=15;}
-        if(s==='dance'){al=-55;ar=55;rot=Math.sin(time*5+p.i)*9;}
+      const pose=p.pose;
+      if(p.drawn!==pose){
+        p.figure.firstElementChild.classList.toggle('motion',pose>=9);
+        p.figure.firstElementChild.style.backgroundPosition=`${pose%3*50}% ${Math.floor((pose%9)/3)*50}%`;
+        p.drawn=pose;
       }
-      if(reduced&&!p.grab){head=0;bob=0;}
+      const step=p.walking?Math.sin(4*Math.PI*p.stride):0;
+      const breath=reduced||!p.ground||p.grab?0:p.walking?step*.012:Math.sin(time*2+p.phase)*.005;
+      const direction=p.dir*(p.i?-1:1);
       p.el.style.transform=`translate3d(${(p.x-p.w/2).toFixed(2)}px,${(p.y-p.h).toFixed(2)}px,0)`;
-      p.figure.style.transform=`translateY(${bob.toFixed(2)}px) rotate(${rot.toFixed(2)}deg) scale(${p.dir<0?-1:1},1) scale(${1+p.squash},${1-p.squash})`;
-      for(const [key,v] of Object.entries({ll,lr,al:-al,ar:-ar,head,ribbon:walk*5+Math.sin(time*2.4)*2}))p.el.style.setProperty('--'+key,v.toFixed(1)+'deg');
+      p.figure.style.transform=`rotate(${p.rotation+p.tilt}deg) scale(${direction*(1+p.squash-breath*.3)},${1-p.squash+breath})`;
       const elevation=Math.max(0,floor-p.y),scale=clamp(1-elevation/650,.25,1);
       p.shadow.style.width=p.w*.53+'px';p.shadow.style.transform=`translate3d(${p.x-p.w*.265}px,${floor-3}px,0) scale(${scale},${scale})`;p.shadow.style.opacity=clamp(1-elevation/750,.15,1);
       const bubbleX=clamp(p.x,110,width-110)-p.x;p.bubble.style.marginLeft=bubbleX+'px';
@@ -280,7 +288,7 @@
   }
   document.addEventListener('visibilitychange',()=>{last=0;accumulator=0;if(document.hidden)pets.forEach(p=>release(p,null,true));});
   // Inspection is opt-in and read-only; no debug controls or telemetry on the normal page.
-  if(new URLSearchParams(location.search).has('debug'))Object.defineProperty(window,'petDebug',{value:()=>({time,paused,social:social?.kind||null,particles:particles.length,pets:pets.map(p=>({id:p.c.id,x:p.x,y:p.y,vx:p.vx,vy:p.vy,ground:p.ground,mode:p.mode,face:p.face,held:!!p.grab,w:p.w,h:p.h})),width,height,floor}),writable:false});
+  if(new URLSearchParams(location.search).has('debug'))Object.defineProperty(window,'petDebug',{value:()=>({time,paused,social:social?.kind||null,particles:particles.length,pets:pets.map(p=>({id:p.c.id,x:p.x,y:p.y,vx:p.vx,vy:p.vy,ground:p.ground,mode:p.mode,pose:p.pose,face:p.face,held:!!p.grab,w:p.w,h:p.h})),width,height,floor}),writable:false});
   render();requestAnimationFrame(frame);
 })();
 

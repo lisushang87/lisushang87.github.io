@@ -8,21 +8,7 @@ body{font-family:ui-rounded,'PingFang SC','Microsoft YaHei',system-ui,sans-serif
 .pet:focus-visible{outline:2px dashed var(--accent);outline-offset:6px;border-radius:45%}
 .pet.pointer-focused:focus-visible{outline:none}
 .pet[data-mode="held"]{cursor:grabbing;z-index:5}
-.figure{width:100%;height:100%;transform-origin:50% 70%;will-change:transform;pointer-events:none}
-.doll{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 2px 1px #3027410b)}
-
-.doll .line{stroke:var(--outline);stroke-width:1.25;stroke-linecap:round;stroke-linejoin:round}
-.doll .fine{stroke:var(--outline);stroke-width:.75;stroke-linecap:round;stroke-linejoin:round}
-.leg-l{transform-origin:77px 178px;transform:rotate(var(--ll,0deg))}
-.leg-r{transform-origin:101px 178px;transform:rotate(var(--lr,0deg))}
-.arm-l{transform-origin:67px 133px;transform:rotate(var(--al,0deg))}
-.arm-r{transform-origin:111px 133px;transform:rotate(var(--ar,0deg))}
-.head{transform-origin:90px 118px;transform:rotate(var(--head,0deg))}
-.ribbon{transform-origin:92px 147px;transform:rotate(var(--ribbon,0deg))}
-.face-state{display:none}
-.pet[data-face="neutral"] .face-neutral,.pet[data-face="happy"] .face-happy,.pet[data-face="shy"] .face-shy,.pet[data-face="surprised"] .face-surprised,.pet[data-face="pout"] .face-pout,.pet[data-face="sleepy"] .face-sleepy,.pet[data-face="dizzy"] .face-dizzy,.pet[data-face="curious"] .face-curious,.pet[data-face="smug"] .face-smug{display:inline}
-.open-eyes{transform-origin:90px 84px}
-.pet.blink .open-eyes{transform:scaleY(.08)}
+.figure{width:100%;height:100%;transform-origin:50% 100%;will-change:transform;pointer-events:none}
 .shadow{position:absolute;left:0;top:0;height:9px;border-radius:50%;background:#51405b19;filter:blur(2px);pointer-events:none;will-change:transform;z-index:0}
 .bubble{position:absolute;bottom:calc(100% - 4px);left:50%;width:max-content;max-width:min(210px,70vw);padding:8px 13px;border:1px solid var(--bubble-border);border-radius:15px 15px 15px 4px;color:#686078;background:#fffffff5;font-size:12px;font-weight:500;line-height:1.5;box-shadow:0 5px 18px #3e305708;opacity:0;transform:translate(-50%,5px) scale(.94);transition:opacity .18s,transform .18s;pointer-events:none;white-space:normal}
 .bubble::after{content:'';position:absolute;bottom:-5px;left:50%;width:8px;height:8px;transform:rotate(45deg);background:#fff;border-right:1px solid var(--bubble-border);border-bottom:1px solid var(--bubble-border)}
@@ -33,4 +19,8 @@ body{font-family:ui-rounded,'PingFang SC','Microsoft YaHei',system-ui,sans-serif
 .effect.word{width:auto;height:auto;font:600 15px/1 ui-rounded,system-ui,sans-serif}
 @media(prefers-reduced-motion:reduce){.bubble{transition:none}.doll{filter:none}}
 
-.blink-lids{display:none}.pet.blink .blink-lids{display:inline}
+.doll{height:100%;width:96.667%;margin:auto;background-size:300% 300%;background-repeat:no-repeat}
+.seele{background-image:url(seele.webp)}
+.veliona{background-image:url(veliona.webp)}
+.seele.motion{background-image:url(seele-motion.webp)}
+.veliona.motion{background-image:url(veliona-motion.webp)}
