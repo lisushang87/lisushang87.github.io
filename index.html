@@ -5,11 +5,12 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#fcfbfe">
   <meta name="description" content="两只在页面边缘散步的小小伙伴。">
-  <title>彼岸 · 双生</title>
+  <title>Lisushang87 · 双生房间</title>
+  <link rel="preload" href="room.webp" as="image">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%237c8cd9' d='M20 21C-4-9 1 37 20 25 39 37 44-9 20 21M20 24C2 20 7 42 20 28 33 42 38 20 20 24'/%3E%3C/svg%3E">
   <link rel="preload" as="image" href="seele-motion.webp">
   <link rel="preload" as="image" href="veliona-motion.webp">
-  <link rel="stylesheet" href="style.css?v=twins-8">
+  <link rel="stylesheet" href="style.css?v=room-1">
 </head>
 <body>
   <section id="arrival" aria-label="加载双生人偶">
@@ -46,12 +47,82 @@
   </section>
   <noscript><style>#arrival{display:none}</style></noscript>
   <main id="world" inert style="visibility:hidden" aria-label="双生人偶互动场景">
+    <svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
+      <linearGradient id="ice" x2="0" y2="1"><stop stop-color="white"/><stop offset="1" stop-color="#64eaff"/></linearGradient>
+      <symbol id="moth" viewBox="0 0 64 64">
+        <path id="half" fill="url(#ice)" d="M32 34Q20 12 2 9C7 23 4 29 21 34Q6 33 12 50L19 47 22 56Q31 50 32 34M24 31L9 16 18 29Z" fill-rule="evenodd"/>
+        <use href="#half" transform="translate(64 0) scale(-1 1)"/>
+        <path d="M27 23L32 30 37 23M32 30V46" stroke="#d8ffff" stroke-width="2" fill="none"/>
+      </symbol>
+    </defs></svg>
+    <button class="identity" data-page="profile" aria-label="个人档案">
+      <span class="seal"><svg><use href="#moth"/></svg></span>
+      <strong>Lisushang87</strong><span class="level">Lv. <b id="level">87</b></span><span class="xp"><i></i></span>
+    </button>
+    <nav class="spots" aria-label="房间物品">
+      <button data-page="notes" style="--x:8%;--y:29%">笔记</button>
+      <button data-page="projects" style="--x:23%;--y:36%">项目</button>
+      <button data-page="lab" style="--x:37%;--y:32%">实验</button>
+      <button data-page="photos" style="--x:89%;--y:23%">相册</button>
+      <button data-page="log" style="--x:84%;--y:72%">日记</button>
+    </nav>
+    <button class="phone" data-page="settings" aria-label="打开手机设置"><span><svg><use href="#moth"/></svg></span></button>
     <p id="instructions" class="sr-only">点击人偶互动，按住并拖动，松手抛出。键盘聚焦人偶后，回车或空格互动，上方向键跳跃，左右方向键移动。数字键 1 至 6 分别触发吃蛋糕、玩球、拥抱、贴脸、沙发小憩和猜拳。双击空白处切换双人动作。P 暂停或恢复，R 让人偶回到底部，Esc 取消拖动。</p>
     <div id="effects" aria-hidden="true"></div>
   </main>
+  <dialog id="panel" aria-labelledby="panelTitle">
+    <header><small id="category"></small><button class="dismiss" aria-label="关闭">×</button><h2 id="panelTitle"></h2></header>
+    <div class="panelContent">
+      <section id="profile" data-title="Lisushang87" data-tag="PROFILE">
+        <p>机器人遥操作 · 模仿学习 · 具身智能</p>
+        <p>在这里，书架上是学习笔记，桌上的机械臂可以亲手调试。双击房间空白处，看看两位小伙伴在做什么。</p>
+        <a href="https://github.com/lisushang87" target="_blank" rel="noopener">GitHub ↗</a>
+        <p id="progressText"></p>
+      </section>
+      <section id="notes" data-title="笔记" data-tag="NOTEBOOK">
+        <details open><summary>机器人如何学会一个动作？</summary><p>把示教拆成许多组「观察与动作」。例如在抓取时，观察可以是相机画面和关节角，动作可以是接下来几步的末端位姿变化。行为克隆用示教动作作为监督信号。</p></details>
+        <details><summary>时间戳为什么要对齐？</summary><p>相机以 30 Hz 采集，关节状态以 100 Hz 记录，两个序列的第 30 帧对应不同的时刻。先统一时钟，再按图像曝光时间找相邻状态，必要时插值。</p></details>
+        <details><summary>JEPA 预测的是什么？</summary><p>给定可见区域的表征和目标位置，预测器估计被遮挡区域的特征。目标编码器提供训练目标。比较的是特征空间中的差异，不必逐像素重建图片。</p></details>
+      </section>
+      <section id="projects" data-title="项目" data-tag="WORKSHOP">
+        <a href="https://github.com/lisushang87/TeleopLatencyAnalyzer" target="_blank" rel="noopener">TeleopLatencyAnalyzer ↗</a><p>用同一台相机跟踪输入端和机械臂的标记，测量端到端延迟与抖动。</p>
+        <a href="https://github.com/lisushang87/3R-robotic-agent" target="_blank" rel="noopener">3R Robotic Agent ↗</a><p>探索机器人如何通过反射、重规划与再训练应对操作失败。</p>
+        <a href="https://github.com/lisushang87/lisushang87.github.io" target="_blank" rel="noopener">双生房间 ↗</a><p>这间房间的源码，包含逐帧动画、拖拽物理和双人互动。</p>
+      </section>
+      <section id="lab" data-title="机械臂实验" data-tag="KINEMATICS">
+        <svg viewBox="-165 -155 330 230" class="arm" aria-label="平面两关节机械臂"><defs><pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#bdd9ed"/></pattern></defs>
+        <rect x="-165" y="-155" width="330" height="230" fill="url(#grid)"/><path d="M-165 0H165M0-155V75" stroke="#8eb4d7"/>
+        <path id="links" stroke="#41578d" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <g stroke="#3e5285" stroke-width="3" fill="white"><circle r="9"/><circle id="joint" r="8"/><circle id="tip" r="7" fill="#45e6f8"/></g></svg>
+        <output id="xy"></output>
+        <label>肩关节<input id="q1" type="range" min="0" max="180" value="64"><output></output></label>
+        <label>肘关节<input id="q2" type="range" min="-150" max="150" value="-74"><output></output></label>
+        <p>两段连杆分别为 80 和 60 毫米。拖动角度，观察末端坐标的变化。</p>
+      </section>
+      <section id="photos" data-title="相册" data-tag="MOMENTS"><div class="moments"></div><p>轻触一张照片，回到房间重播这段动作。</p></section>
+      <section id="log" data-title="房间日记" data-tag="ROOM LOG">
+        <h3>窗边的工作台</h3><p>房间里添了一台小机械臂。转动两个关节，就能看见末端在桌面上画出的弧线。</p>
+        <h3>从站着到靠肩</h3><p>最早，两个人一走近就直接坐到了沙发上。后来多画了转身、屈膝、坐稳的过程，才有了现在相互靠着睡着的样子。</p>
+        <h3>最初的两只蝴蝶</h3><p>蓝蝶和红蝶负责等齐所有动作图。准备好以后，它们飞向窗外，两个小家伙才从天而降。</p>
+      </section>
+      <section id="settings" data-title="手机设置" data-tag="SYSTEM">
+        <h3>画面</h3>
+        <label>自动走动与互动<input type="checkbox" id="auto"></label>
+        <label>蝴蝶与粒子特效<input type="checkbox" id="fx"></label>
+        <label>减少动态效果<input type="checkbox" id="gentle"></label>
+        <label>人偶大小<input type="range" id="zoom" min="75" max="120" step="5"><output></output></label>
+        <h3>声音</h3>
+        <label>背景音乐<input type="checkbox" id="music"></label>
+        <label>点击音效<input type="checkbox" id="sounds"></label>
+        <label>音量<input type="range" id="volume" min="0" max="100"><output></output></label>
+        <p>偏好保存在此浏览器。再次打开网页时，轻触页面即可恢复已开启的声音。</p>
+        <button id="reset">恢复默认设置</button>
+      </section>
+    </div>
+  </dialog>
   <div id="announcer" class="sr-only" role="status" aria-live="polite"></div>
   <noscript><p style="text-align:center;color:#756a87">开启 JavaScript，让两位小伙伴开始散步。</p></noscript>
-  <script src="script.js?v=twins-8" defer></script>
+  <script src="script.js?v=room-1" defer></script>
 </body>
 </html>
 
