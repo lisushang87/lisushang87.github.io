@@ -9,7 +9,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%237c8cd9' d='M20 21C-4-9 1 37 20 25 39 37 44-9 20 21M20 24C2 20 7 42 20 28 33 42 38 20 20 24'/%3E%3C/svg%3E">
   <link rel="preload" as="image" href="seele-motion.webp">
   <link rel="preload" as="image" href="veliona-motion.webp">
-  <link rel="stylesheet" href="style.css?v=twins-6">
+  <link rel="stylesheet" href="style.css?v=twins-7">
 </head>
 <body>
   <section id="arrival" aria-label="加载双生人偶">
@@ -39,10 +39,8 @@
         <g class="fly red"><use href="#butterfly" transform="translate(47 -9) rotate(-23) scale(.78)" color="#8e2859" fill="url(#ruby)"/></g>
       </svg>
       <div class="caption">
-        <div class="title">彼岸 <span>✧</span> 双生</div>
         <div class="track" role="progressbar" aria-label="人偶动作加载进度" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"><div></div></div>
-        <div class="percent">0%</div>
-        <button hidden type="button">加载未完成，点击重试</button>
+        <button hidden type="button" aria-label="重新加载"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8 8 0 1 0 0 5M20 4v6h-6"/></svg></button>
       </div>
     </div>
   </section>
@@ -53,7 +51,7 @@
   </main>
   <div id="announcer" class="sr-only" role="status" aria-live="polite"></div>
   <noscript><p style="text-align:center;color:#756a87">开启 JavaScript，让两位小伙伴开始散步。</p></noscript>
-  <script src="script.js?v=twins-6" defer></script>
+  <script src="script.js?v=twins-7" defer></script>
 </body>
 </html>
 

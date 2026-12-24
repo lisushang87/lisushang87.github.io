@@ -404,7 +404,6 @@
     const value=Math.floor(shown*100);
     loadBar.firstElementChild.style.transform='scaleX('+shown+')';
     loadBar.setAttribute('aria-valuenow',value);
-    arrival.querySelector('.percent').textContent=value+'%';
     if(shown<1){
       if(retry.hidden||shown<target)requestAnimationFrame(progress);
       return;

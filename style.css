@@ -39,12 +39,9 @@ body{font-family:ui-rounded,'PingFang SC','Microsoft YaHei',system-ui,sans-serif
 .red{animation-delay:-1.9s}
 .flutter{animation:flap .83s ease-in-out infinite alternate}
 .spark{animation:shine 1s ease-in-out infinite alternate}
-.title{font:500 clamp(18px,3.6vh,25px)/1.3 'Songti SC',SimSun,serif;letter-spacing:.24em;padding-left:.24em;margin:1vh auto 3vh}
-.title span{color:#aa83b2;font-size:.72em}
-.track{background:#dedcea;height:4px;border-radius:8px;width:80%;margin:auto}
+.track{background:#dedcea;height:4px;border-radius:8px;width:70%;margin:clamp(14px,3vh,28px) auto 0}
 .track div{height:100%;border-radius:inherit;background:linear-gradient(90deg,#5499ff,#9577e2 49%,#ec507e);transform:scaleX(0);transform-origin:left;box-shadow:0 0 9px #9984ee66}
-.percent{font:13px/2.8 ui-monospace,monospace;letter-spacing:.12em;color:#686380}
-.caption button{background:white;color:#544e78;padding:9px 16px;border:1px solid #d3ceec;border-radius:22px;cursor:pointer}
+.caption button{background:white;color:#544e78;margin-top:18px;padding:10px;line-height:0;border:1px solid #d3ceec;border-radius:22px;cursor:pointer}
 @keyframes hovering{from{transform:translateY(-5px)}to{transform:translateY(6px)}}
 @keyframes flap{from{transform:scaleX(.53)}to{transform:scaleX(1)}}
 @keyframes shine{from{opacity:.38}to{opacity:1}}
