@@ -24,3 +24,9 @@ body{font-family:ui-rounded,'PingFang SC','Microsoft YaHei',system-ui,sans-serif
 .veliona{background-image:url(veliona.webp)}
 .seele.motion{background-image:url(seele-motion.webp)}
 .veliona.motion{background-image:url(veliona-motion.webp)}
+
+.pair{position:absolute;pointer-events:none;z-index:1;background-size:300% 300%;background-repeat:no-repeat;transform-origin:50% 100%}
+.paired .figure,.paired .shadow{visibility:hidden}
+.paired .bubble{margin-bottom:12px}
+#world{touch-action:manipulation}
+.paired .pet:not(.talking) .bubble{transition:none}

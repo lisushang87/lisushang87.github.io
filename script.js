@@ -110,6 +110,7 @@
   size();addEventListener('resize',size);visualViewport?.addEventListener('resize',size);
 
   function react(p){
+    interruptSocial();
     p.clicks++;p.rest=time+2.4;p.vx=0;
     const lines=p.i?['哼…才没有很开心。','别、别揉我的头！','再陪一会儿也不是不行。','我会看着你的。']:['诶嘿，谢谢你。','今天也一起玩吧。','希儿在这里哦。','摸摸头…很暖和呢。'];
     mood(p,p.i?(p.clicks%2?'pout':'shy'):(p.clicks%2?'happy':'shy'),2.6);
@@ -119,7 +120,8 @@
     announcer.textContent=p.c.name+'回应了你的点击。';
   }
   function interruptSocial(){
-    if(!social)return;social=null;nextSocial=time+8;
+    if(!social)return;social=null;drawPair();
+    for(const p of pets){p.talkEnd=0;p.el.classList.remove('talking');}nextSocial=time+8;
     for(const p of pets){p.rest=time+.7;p.decision=time+1;}
   }
   function release(p,e,cancel=false){
@@ -173,6 +175,7 @@
   }
   addEventListener('blur',()=>pets.forEach(p=>release(p,null,true)));
   addEventListener('keydown',e=>{
+    if(!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&/^[1-6]$/.test(e.key))requestScene(choices[Number(e.key)-1]);
     if(e.key==='Tab')pets.forEach(p=>p.el.classList.remove('pointer-focused'));
     if(e.key==='Escape')pets.forEach(p=>release(p,null,true));
     if(e.key.toLowerCase()==='p'){paused=!paused;announcer.textContent=paused?'已暂停':'已恢复';}
@@ -182,9 +185,61 @@
     }
   });
 
-  function startSocial(){
-    const kind=['greet','nuzzle','dance','chase'][socialCount++%4];
-    social={kind,start:time,end:time+(kind==='chase'?5:3.4),mid:(pets[0].x+pets[1].x)/2};nextSocial=time+14;
+  // One complete drawing per beat keeps hands, faces and shared objects aligned.
+  const scenes={
+    cake:['play',0,'草莓蛋糕，分你一半。','唔…再来一口！',[0,1,2,1,2,1,0]],
+    ball:['play',1,'接住啦！','这次换我扔！',[0,1,2,2,1,0,0,1,2,2,1,0]],
+    hug:['close',0,'抱一下，好吗？','嗯，再抱一会儿。',[0,1,2,2,2,1,0]],
+    cheek:['close',1,'靠近一点点…','这样够近了吗？',[0,1,2,2,1,2,1,0]],
+    sofa:['close',2,'坐下来歇一会儿吧。','肩膀借你，晚安。',[0,0,1,1,2,2,2,1,0]],
+    game:['play',2,'石头、剪刀、布！','哼，再来一局！',[0,0,1,1,2,2,2,0]]
+  };
+  const choices=Object.keys(scenes);
+  const rotation=['cake','hug','greet','ball','cheek','dance','sofa','game','chase','nuzzle'];
+  const pair=document.createElement('div');
+  pair.className='pair';pair.hidden=true;pair.setAttribute('aria-hidden','true');world.append(pair);
+  const sheets={};
+  for(const name of ['close','play']){
+    const img=sheets[name]=new Image();
+    img.src='together-'+name+'.webp';
+  }
+  function drawPair(){
+    const s=social,scene=scenes[s?.kind],elapsed=s?time-s.start:0;
+    const show=scene&&elapsed>=s.approach&&time<s.end-.18&&sheets[scene[0]].naturalWidth;
+    pair.hidden=!show;
+    world.classList.toggle('paired',!!show);
+    if(!show)return;
+    const [sheet,row,,,frames]=scene;
+    const progress=(elapsed-s.approach)/(s.end-s.start-s.approach-.18);
+    const col=frames[Math.min(frames.length-1,Math.floor(progress*frames.length))];
+    const h=Math.min(pets[0].h*1.07,width/1.58);
+    const x=clamp((pets[0].x+pets[1].x)/2,h*.77,width-h*.77);
+    const breathe=reduced?1:1+.009*Math.sin(elapsed*4);
+    pair.style.cssText=`width:${h*1.5}px;height:${h}px;left:${x-h*.75}px;top:${floor-h}px;background-image:url(together-${sheet}.webp);background-position:${col*50}% ${row*50}%;transform:scale(${s.flip?-1:1},${breathe})`;
+    if(!s.replied&&progress>.44){
+      s.replied=true;say(pets[1],scene[3],2);
+      if(!reduced)particle(x,floor-h*.85,'#d18da8',sheet==='close'?'heart':'star',3);
+    }
+  }
+  let manual=0,lastTap=-1;
+  function requestScene(kind){
+    if(paused||pets.some(p=>p.grab))return;
+    interruptSocial();
+    for(const p of pets){p.y=floor;p.ground=true;p.vy=p.rotation=p.squash=0;}
+    startSocial(kind);
+  }
+  world.addEventListener('pointerup',e=>{
+    if(e.target!==world||e.button!==0)return;
+    if(lastTap>=0&&e.timeStamp-lastTap<380){requestScene(choices[manual++%choices.length]);lastTap=-1;}
+    else lastTap=e.timeStamp;
+  });
+  function startSocial(kind=rotation[socialCount++%rotation.length]){
+    const scene=scenes[kind];
+    const approach=clamp(Math.abs(pets[0].x-pets[1].x)/390,.65,1.65);
+    const duration=scene?approach+(kind==='sofa'?7:kind==='ball'?4.2:5):kind==='chase'?5:3.4;
+    social={kind,start:time,end:time+duration,mid:(pets[0].x+pets[1].x)/2,approach,flip:pets[0].x>pets[1].x};
+    nextSocial=time+duration+7;
+    if(scene){pets.forEach(p=>{p.talkEnd=0;p.el.classList.remove('talking');});say(pets[0],scene[2],approach+1.5);announcer.textContent=scene[2];}
     pets.forEach(p=>{p.vx=0;p.rest=time+3.4;mode(p,'social');});
     if(kind==='greet'){say(pets[0],'找到你啦！');say(pets[1],'我一直都在。');mood(pets[0],'happy',4);mood(pets[1],'shy',4);}
     if(kind==='nuzzle'){say(pets[0],'靠近一点点…');say(pets[1],'嗯，别走远。');pets.forEach(p=>mood(p,'shy',4));}
@@ -201,10 +256,11 @@
       if(a.x<a.w*.6)a.dir=1;if(a.x>width-a.w*.6)a.dir=-1;
       a.vx=a.dir*85;b.vx=b.dir*69;a.rest=b.rest=time+1;
     }else{
-      const distance=a.w*(s.kind==='nuzzle'?.52:.73);
+      const distance=a.w*(scenes[s.kind] ? .96:s.kind==='nuzzle'?.52:.73);
       const left=a.x<=b.x?a:b,right=left===a?b:a;
-      const mid=clamp(s.mid,distance/2+a.w*.5,width-distance/2-a.w*.5);
-      left.x+=(mid-distance/2-left.x)*Math.min(1,dt*5);right.x+=(mid+distance/2-right.x)*Math.min(1,dt*5);
+      const edge=scenes[s.kind]?Math.min(width*.5,a.h*.83):distance/2+a.w*.5;
+      const mid=clamp(s.mid,edge,width-edge);
+      left.x+=(mid-distance/2-left.x)*Math.min(1,dt*(scenes[s.kind]?6/s.approach:5));right.x+=(mid+distance/2-right.x)*Math.min(1,dt*(scenes[s.kind]?6/s.approach:5));
       left.dir=1;right.dir=-1;a.vx=b.vx=0;
       if(s.kind==='dance'&&!reduced){for(const p of pets)if(p.ground&&Math.sin(t*5+p.i*.5)>.93){p.vy=-195;p.ground=false;}}
     }
@@ -249,7 +305,7 @@
     }
     const a=pets[0],b=pets[1],dx=b.x-a.x,dy=(b.y-b.h*.45)-(a.y-a.h*.45);
     if(!a.grab&&!b.grab&&!social){
-      if(a.ground&&b.ground&&Math.abs(dx)<a.w*.9&&time>nextSocial)startSocial();
+      if(a.ground&&b.ground&&(Math.abs(dx)<a.w*.9||time>nextSocial+2)&&time>nextSocial)startSocial();
       else if((!a.ground||!b.ground)&&Math.hypot(dx,dy)<a.w*.55){
         const d=Math.hypot(dx,dy)||1,nx=dx/d||1,ny=dy/d,overlap=a.w*.55-d;
         a.x-=nx*overlap*.5;b.x+=nx*overlap*.5;a.y-=ny*overlap*.5;b.y+=ny*overlap*.5;
@@ -262,6 +318,7 @@
     for(let i=particles.length-1;i>=0;i--){const f=particles[i];f.age+=dt;if(f.age>f.life){f.el.remove();particles.splice(i,1);continue;}f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=20*dt;}
   }
   function render(){
+    drawPair();
     for(const p of pets){
       const pose=p.pose;
       if(p.drawn!==pose){
@@ -291,4 +348,5 @@
   if(new URLSearchParams(location.search).has('debug'))Object.defineProperty(window,'petDebug',{value:()=>({time,paused,social:social?.kind||null,particles:particles.length,pets:pets.map(p=>({id:p.c.id,x:p.x,y:p.y,vx:p.vx,vy:p.vy,ground:p.ground,mode:p.mode,pose:p.pose,face:p.face,held:!!p.grab,w:p.w,h:p.h})),width,height,floor}),writable:false});
   render();requestAnimationFrame(frame);
 })();
+
 
