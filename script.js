@@ -162,13 +162,10 @@
       pose=Math.sin(t*5+p.i*.5)>0?F.laugh:F.wave;
       tilt=Math.sin(t*5+p.i)*8;
     }else if(p.job){
-      const t=time-p.job.start,beat=Math.sin(t*5);
-      pose=p.job.kind==='sleep'?F.closed:p.job.kind==='wake'?F.shy:
-        beat>.5?F.reach:beat<-.5?F.low:F.shortStep;
-      if(['pillow','dry','arm'].includes(p.job.kind))pose=beat>0?F.raised:F.reach;
-      if(p.job.kind==='read')pose=time<p.blinkEnd?F.closed:F.idle;
-      if(p.job.kind==='bun')pose=F.laugh;
-      tilt=p.job.kind==='sleep'?0:beat*2;
+      const {kind,start}=p.job;
+      const t=time-start;
+      pose=kind==='watch'?(time<p.blinkEnd?F.closed:F.curious):F.idle;
+      tilt=kind==='watch'?Math.sin(t*2)*3:0;
     }else if(p.face==='sleepy'||(time<p.blinkEnd&&p.face==='neutral')){
       pose=F.closed;tilt=p.face==='sleepy'?p.dir*3:0;
     }else if(p.face==='happy'||p.face==='smug')pose=F.laugh;
@@ -440,20 +437,10 @@
   // Coordinates are fractions of the painted floor plan. A route survives resizes.
   const stations={
     sleep:[1,.15],wake:[1,.15],read:[1,.458],type:[1,.598],arm:[1,.68],
-    wash:[1,.926],dry:[1,.844],pillow:[1,.126],fridge:[0,.102],
-    bake:[0,.251],bun:[0,.895],tea:[0,.755],watch:[0,.665]
+    wash:[1,.888],dry:[1,.789],pillow:[1,.126],fridge:[0,.102],
+    bake:[0,.214],bun:[0,.895],tea:[0,.755],watch:[0,.665]
   };
   const props={
-    read:'<path fill="#fdf2da" d="M29 54Q39 51 50 57Q61 51 71 54V73L50 77L29 73Z"/><path d="M50 57V76M30 59L50 64L70 59V74L50 79L30 74Z" fill="#6876bf"/><path stroke="white" d="M36 65L42 67M50 64V77"/>',
-    tea:'<path fill="#fff" d="M57 59C71 53 68 68 56 66M39 58H59Q59 74 49 72Q39 72 39 58Z"/><ellipse cx="49" cy="58" rx="10" ry="3" fill="#e7a36b"/>',
-    bake:'<path d="M30 60H70Q65 79 50 77Q35 79 30 60" fill="#addfff"/><path d="M48 65L62 46" stroke-width="4" stroke="#97543b"/><ellipse cx="50" cy="61" rx="19" ry="4" fill="#fff4c5"/>',
-    bun:'<path fill="white" d="M40 55C29 32 44 34 48 53H52C56 34 70 32 60 55C79 69 59 75 61 83Q50 93 39 83C41 75 21 69 40 55Z"/><path d="M44 62V64M56 62V64M48 66H52"/><path fill="#ff779d" d="M43 71L57 78V71L43 78Z"/>',
-    wash:'<path d="M45 48L75 58" stroke="#37c9ff" stroke-width="4"/><path d="M44 47L54 50" stroke="white" stroke-width="6"/><g fill="#ecffff" stroke="#79cbe8"><circle cx="37" cy="45" r="4"/><circle cx="46" cy="49" r="5"/><circle cx="59" cy="41" r="3"/></g>',
-    dry:'<path fill="#fdb1d1" d="M68 34L85 29Q98 28 95 43L91 44L94 58H86L83 44L68 42Z"/><path stroke="#fff" d="M62 33L52 28M62 39H49M62 44L54 46"/>',
-    fridge:'<path fill="#fff" d="M39 55L44 47H56L61 55V77H39Z"/><path fill="#87bcec" d="M39 55H61V70H39Z"/><path stroke="#fff" d="M46 62H54"/>',
-    type:'<path fill="#adb9fa" d="M24 62H76L82 73H18Z"/><path stroke="#fff" stroke-dasharray="4 2" d="M27 65H73M24 69H76"/>',
-    arm:'<path fill="#abc5f5" d="M57 75L60 56L77 47L84 52L77 56L67 61L66 75Z"/><circle fill="white" cx="63" cy="59" r="5"/><path d="M83 51L89 55L86 61M79 54V60L82 62" fill="none"/>',
-    sleep:'<path fill="COLOR" d="M10 49Q50 42 90 49L95 94Q50 101 5 94Z"/><path stroke="#fff" d="M12 55Q50 48 88 55"/><path fill="#fff" stroke="none" d="M50 71C22 44 30 88 50 77C70 88 78 44 50 71"/>',
     pillow:'<rect x="29" y="50" width="42" height="30" rx="9" fill="#ffecf7"/><path stroke="#c788dd" d="M35 54L40 59M64 76L60 71"/>'
   };
   for(const p of pets){
@@ -467,12 +454,12 @@
     const now=hour>=23||hour<6?'bed':hour<9?'morning':hour<12?'work':hour<14?'lunch':hour<18?'afternoon':'evening';
     if(period!==now){period=now;round=0;planAt=time+1.2;
       if(now!=='bed')for(const p of pets)if(p.goal?.kind==='sleep')p.goal.kind='wake';
-      for(const p of pets)if(p.job?.kind==='sleep')p.job.end=time+.85;
+      for(const p of pets)if(p.job?.kind==='sleep'&&p.job.end>time+2.2)p.job.end=time+2.2;
     }
   }
   clock();document.addEventListener('visibilitychange',clock);
   function cancelPlan(p){
-    p.goal=p.job=null;p.prop.replaceChildren();p.figure.style.translate='';p.figure.style.scale='';
+    p.goal=p.job=null;p.figure.style.removeProperty('opacity');p.prop.replaceChildren();p.figure.style.translate='';p.figure.style.scale='';
     p.vx=0;p.pace=0;p.decision=time+1;
     if(p.ground)mode(p,'idle');
     planAt=time+3;
@@ -495,8 +482,8 @@
     const up=y<.5;
     const p=pets.slice().sort((a,b)=>Math.hypot(a.x/width-x,a.y/height-y)-Math.hypot(b.x/width-x,b.y/height-y))[0];
     if(y>.41&&x>.335&&x<.604)go(p,'watch',p.up?.655:.31,!p.up);
-    else if(up&&x<.32)go(p,'wake',x<.21?.15:.273,true);
-    else go(p,up?x<.51?'read':x<.65?'type':x<.75?'arm':x<.89?'dry':'wash':x<.13?'fridge':x<.38?'bake':x<.73?'watch':x<.84?'tea':'bun');
+    else if(up&&x<.32)go(p,'sleep',x<.21?.15:.273,true);
+    else go(p,up?x<.51?'read':x<.65?'type':x<.75?'arm':x<.86?'dry':'wash':x<.13?'fridge':x<.38?'bake':x<.73?'watch':x<.84?'tea':'bun');
   }
   const routines={
     morning:['wash dry','fridge bake','cake','read type','pillow pillow','hug'],
@@ -533,9 +520,9 @@
       if(other.goal?.ready){p.goal=other.goal=null;beginJob(other,kind);}
       p.goal=null;
     }
-    const duration=kind==='sleep'?(period==='bed'?180:10):kind==='pillow'?8:rand(4.5,7);
+    const duration=kind==='sleep'?(period==='bed'?180:12):kind==='pillow'?8:kind==='wake'?4:rand(6,8);
     p.job={kind,start:time,end:time+duration,emit:0};
-    p.dir=kind==='pillow'||kind==='sleep'?(p.i?-1:1):p.x>width*.8?-1:1;
+    p.dir=['sleep','wake','pillow'].includes(kind)?(p.x<width*.21?1:-1):['fridge','dry','tea','arm'].includes(kind)?-1:1;
     if(props[kind])p.prop.innerHTML='<svg viewBox="0 0 100 100" preserveAspectRatio="none" fill="none" stroke="#513456" stroke-linejoin="round" stroke-linecap="round" stroke-width="2">'+props[kind].replace('COLOR',p.i?'#e387aa':'#879ce2')+'</svg>';
   }
   const ease=v=>v*v*(3-2*v);
@@ -546,8 +533,8 @@
       if(time>=j.end){cancelPlan(p);planAt=time+1;return;}
       if(time>=j.emit){
         j.emit=time+1.6;
-        if(j.kind==='sleep')particle(p.x,p.y-p.h*.85,p.c.accent,'sleep',1);
-        if(['wash','arm','bake','bun','dry'].includes(j.kind))particle(p.x+p.w*.21,p.y-p.h*.48,p.c.accent,j.kind==='bun'?'heart':'star',2);
+        if(j.kind==='sleep')particle(p.x,p.y-p.h*.89,p.c.accent,'sleep',1);
+        if(['wash','arm','bake','bun','dry'].includes(j.kind))particle(p.x+p.w*.21,p.y-p.h*.57,p.c.accent,j.kind==='bun'?'heart':'star',2);
       }
       return;
     }
@@ -562,9 +549,12 @@
       const n=v*14,k=Math.floor(n),f=n-k;
       const lift=(k+.28*f+.72*ease(f))/14;
       const y=s.down?lift:1-lift,x=s.down?v:1-v;
-      s.phase=(n/2+.12)%1;
+      s.phase=(n/2)%1;s.tread=n;
       p.x=width*(.394+.143*x);
-      p.y=height*(.47+.495*y-.004*Math.sin(Math.PI*f)**2);
+      // Centre the soles on the painted treads, blending into the landing at each end.
+      const foot=y*14;
+      const stairY=foot<1?.47+.052*foot:foot>13?.927+.038*(foot-13):.522+.405*(foot-1)/12;
+      p.y=height*(stairY-.003*Math.sin(Math.PI*f)**2);
       p.dir=s.down?1:-1;
       if(u===1){p.up=!s.down;p.stair=null;p.pace=0;if(!goal)mode(p,'idle');}
       return;
@@ -584,29 +574,81 @@
     p.pace=Math.min((p.pace||0)+dt*width*.31,width*.094,Math.sqrt(width*.64*Math.abs(delta)));
     p.x+=p.dir*Math.min(Math.abs(delta),dt*p.pace);
   }
+  // 0-17 are the original expressions. 18-33 and 34-49 are two 4x4 full-body sheets.
+  function setFrame(p,id){
+    if(p.drawn===id)return;
+    const el=p.figure.firstElementChild,action=id>=18,cols=action?4:3;
+    const index=action?(id-18)%16:id%9;
+    el.classList.toggle('action',action);
+    el.classList.toggle('home',id>=34);
+    el.classList.toggle('motion',!action&&id>=9);
+    el.style.backgroundPosition=(index%cols*100/(cols-1))+'% '+Math.floor(index/cols)*100/(cols-1)+'%';
+    p.drawn=id;
+  }
+  const homeIndex={read:0,type:2,dry:4,arm:6,bun:8,tea:10,fridge:12,pillow:14};
+  const foreground=['bake','bedL','bedR'].map(name=>{
+    const layer=document.createElement('div');layer.className='front '+name;world.append(layer);
+    return layer;
+  });
   function paintJob(p){
-    const j=p.job;
-    if(!j)return 0;
-    const t=time-j.start,a=ease(clamp(Math.min(t,j.end-time)/.72,0,1));
-    const kind=j.kind,wave=Math.sin(t*5);
-    let x=0,y=0,r=0,lift=0;
-    if(kind==='sleep'){
-      p.figure.style.scale=String(1-.27*a);
-      p.figure.style.translate='0 '+(-26*a)+'%';
-      y=-6;r=0;
-    }else if(kind==='pillow'){
-      const f=(t/2+p.i*.5)%1,u=clamp((f-.23)/.6,0,1);
-      x=(pets[1-p.i].x-p.x)/p.w*100*ease(u);y=-32*Math.sin(u*Math.PI);r=u*360;
-      p.prop.style.opacity=String(a*(1-ease(clamp((f-.76)/.1,0,1))));
-      p.prop.style.transform='translate('+x+'%,'+y+'%) rotate('+r+'deg)';
-      return Math.max(0,wave)*a*p.h*.035;
-    }else if(kind==='tea'||kind==='fridge'){y=-11*Math.max(0,Math.sin(t*2));r=wave*4;}
-    else if(kind==='wash'){x=wave*5;}
-    else if(kind==='wake'){lift=Math.max(0,wave)*p.h*.065;}
-    else {y=wave*1.3;r=wave*(kind==='bake'||kind==='arm'?9:3);}
-    p.prop.style.opacity=String(a);
-    p.prop.style.transform='translate('+x+'%,'+(y+6*(1-a))+'%) rotate('+r+'deg) scale('+(kind==='sleep'?.76:1)+')';
-    return lift*a;
+    let id=p.pose,lift=0,tilt=0,scale=1,dx=0;
+    const j=p.job,s=p.stair;
+    p.seated=0;p.front=-1;
+    if(s&&!p.grab){
+      // The planted foot holds while the other clears the next tread.
+      const n=s.tread||0,phase=n%1,even=Math.floor(n)%2===0;
+      const swing=s.down?1-phase:phase;
+      const frame=swing<.16?0:swing<.47?(even?1:3):swing<.81?2:0;
+      id=18+frame;
+      tilt=p.dir*((s.down?-2:3)+1.7*Math.sin(phase*Math.PI*2));
+      dx=p.dir*.012*Math.sin(phase*Math.PI*2);
+    }else if(j&&!p.grab){
+      const t=time-j.start,left=j.end-time,k=j.kind;
+      const margin=Math.min(t,left),ramp=ease(clamp(margin/.55,0,1));
+      const beat=Math.sin(t*5);
+      if(k==='sleep'||k==='wake'){
+        const d=k==='sleep'?margin:Math.min(t*2,left);
+        const sit=ease(clamp((d-.08)/.65,0,1)),lie=ease(clamp((d-.65)/1.05,0,1));
+        id=d<.15?F.low:d<.36?F.shy:d<.91?30:d<1.31?31:d<1.78?32:33;
+        lift=height*(.058*sit+.052*lie)+lie*Math.sin(t*2.4)*p.h*.006;
+        scale=1+sit*(Math.min(1,width*.116/p.h)-1)+lie*(Math.min(.95,width*.114/p.h)-Math.min(1,width*.116/p.h));
+        tilt=(1-lie)*sit*p.dir*(d<.91?3:-5);
+        p.seated=sit;
+        if(lie>.3)p.front=p.x<width*.21?1:2;
+      }else if(k==='bake'){
+        const cycle=(t-.35)%2.55;
+        id=margin<.14?F.low:margin<.29?F.reach:22+(cycle<0?0:cycle>1.92?3:[0,1,2,1][Math.floor(cycle/.16)%4]);
+        tilt=2.3*Math.sin(t*9.82)*ramp;
+        dx=.018*Math.sin(t*9.82)*ramp;
+        lift=Math.max(height*.038,height*.14-p.h*.303)*ramp;
+        if(t>.27&&left>.28)p.front=0;
+      }else if(k==='wash'){
+        id=margin<.13?F.low:margin<.28?F.reach:left<1.48?29:t<.82?26:27+(Math.floor(t*4.5)%2);
+        tilt=(left<1.48?3*Math.sin(t*6):1.9*Math.sin(t*13))*ramp;
+        dx=.01*Math.sin(t*13)*ramp;
+        lift=height*.022*ramp;
+      }else if(k in homeIndex){
+        const freq={type:6,arm:2.6,read:.8,dry:2.4,tea:1.25,bun:1,fridge:1}[k];
+        const seat=['type','arm'].includes(k);
+        let alt=Math.floor(t*freq)%2;
+        if(k==='pillow'){
+          const f=(t/2+p.i*.5)%1,u=clamp((f-.24)/.53,0,1);
+          const x=(pets[1-p.i].x-p.x)/p.w*100*ease(u);
+          alt=f>=.24&&f<.79?1:0;
+          p.prop.style.opacity=String(ramp*clamp(Math.min(u,1-u)*9,0,1));
+          p.prop.style.transform='translate('+x+'%,'+(-36*Math.sin(u*Math.PI))+'%) rotate('+(u*360)+'deg)';
+          lift=Math.max(0,Math.sin(f*Math.PI*2))*ramp*p.h*.055;
+        }
+        id=margin<.13?F.low:margin<.27?F.reach:34+homeIndex[k]+alt;
+        if(seat){lift=height*.035*ramp;p.seated=ramp;}
+        tilt=1.8*beat*ramp;
+      }
+    }
+    setFrame(p,id);
+    p.figure.style.translate=(dx*100)+'% 0';
+    p.figure.style.scale=String(scale);
+    p.actionTilt=reduced?0:tilt;
+    return lift;
   }
   function tick(dt){
     time+=dt;
@@ -658,23 +700,18 @@
     fridge.classList.toggle('open',pets.some(p=>p.job?.kind==='fridge'&&p.job.end-time>.7));
     drawPair();
     for(const p of pets){
-      const pose=p.pose;
-      if(p.drawn!==pose){
-        p.figure.firstElementChild.classList.toggle('motion',pose>=9);
-        p.figure.firstElementChild.style.backgroundPosition=`${pose%3*50}% ${Math.floor((pose%9)/3)*50}%`;
-        p.drawn=pose;
-      }
+      const lift=paintJob(p);
       const step=p.walking?Math.sin(4*Math.PI*p.stride):0;
       const breath=reduced||!p.ground||p.grab||(!p.walking&&scenes[social?.kind])?0:p.walking?step*.012:Math.sin(time*2+p.phase)*.005;
-      const lift=paintJob(p);
-      const direction=p.dir*(p.i?-1:1);
+      const direction=p.dir*(p.i?-1:1)*(p.i&&p.job?.kind==='pillow'?-1:1);
       p.el.style.transform=`translate3d(${(p.x-p.w/2).toFixed(2)}px,${(p.y-p.h-lift).toFixed(2)}px,0)`;
-      p.figure.style.transform=`rotate(${p.rotation+p.tilt}deg) scale(${direction*(1+p.squash-breath*.3)},${1-p.squash+breath})`;
+      p.figure.style.transform=`rotate(${p.rotation+p.tilt+p.actionTilt}deg) scale(${direction*(1+p.squash-breath*.3)},${1-p.squash+breath})`;
       const surface=p.stair?p.y:p.up?height*.47:floor,elevation=Math.max(0,surface-p.y),scale=clamp(1-elevation/650,.25,1);
-      p.shadow.style.width=p.w*.53+'px';p.shadow.style.transform=`translate3d(${p.x-p.w*.265}px,${surface-3}px,0) scale(${scale},${scale})`;p.shadow.style.opacity=clamp(1-elevation/750,.15,1);
+      p.shadow.style.width=p.w*.53+'px';p.shadow.style.transform=`translate3d(${p.x-p.w*.265}px,${surface-3}px,0) scale(${scale},${scale})`;p.shadow.style.opacity=(1-p.seated)*clamp(1-elevation/750,.15,1);
       const bubbleX=clamp(p.x,110,width-110)-p.x;p.bubble.style.marginLeft=bubbleX+'px';
       p.bubble.style.bottom=`calc(100% - 4px + ${Math.abs(p.x-pets[1-p.i].x)<110&&p.i?36:0}px)`;
     }
+    foreground.forEach((layer,i)=>layer.classList.toggle('show',pets.some(p=>p.front===i)));
     for(const f of particles){const ratio=f.age/f.life;f.el.style.transform=`translate3d(${f.x}px,${f.y}px,0) rotate(${f.spin*f.age*80}deg) scale(${Math.sin(Math.min(1,ratio*3)*Math.PI/2)})`;f.el.style.opacity=Math.min(1,(1-ratio)*3);}
   }
   function frame(stamp){
@@ -684,7 +721,7 @@
   }
   document.addEventListener('visibilitychange',()=>{last=0;accumulator=0;if(document.hidden)pets.forEach(p=>release(p,null,true));});
   // Inspection is opt-in and read-only; no debug controls or telemetry on the normal page.
-  if(new URLSearchParams(location.search).has('debug'))Object.defineProperty(window,'petDebug',{value:()=>({time,paused,social:social?.kind||null,particles:particles.length,pets:pets.map(p=>({id:p.c.id,x:p.x,y:p.y,vx:p.vx,vy:p.vy,ground:p.ground,mode:p.mode,pose:p.pose,face:p.face,up:p.up,stair:p.stair?.u,job:p.job?.kind,to:p.goal?.kind,held:!!p.grab,w:p.w,h:p.h})),width,height,floor}),writable:false});
+  if(new URLSearchParams(location.search).has('debug'))Object.defineProperty(window,'petDebug',{value:()=>({time,paused,social:social?.kind||null,particles:particles.length,pets:pets.map(p=>({id:p.c.id,x:p.x,y:p.y,vx:p.vx,vy:p.vy,ground:p.ground,mode:p.mode,pose:p.pose,face:p.face,up:p.up,stair:p.stair?.u,frame:p.drawn,job:p.job?.kind,to:p.goal?.kind,held:!!p.grab,w:p.w,h:p.h})),width,height,floor}),writable:false});
   // Keep the simulation clock stopped until the artwork and entrance are complete.
   const arrival=document.querySelector('#arrival');
   const loadBar=arrival.querySelector('.track');
@@ -695,7 +732,10 @@
     return img;
   }));
   const room=new Image();room.src='duplex.webp';
-  const artwork=[room,...sprites,...Object.values(sheets)];
+  const actions=colors.flatMap(c=>['life','home'].map(tag=>{
+    const img=new Image();img.src=c.id+'-'+tag+'.webp';return img;
+  }));
+  const artwork=[room,...actions,...sprites,...Object.values(sheets)];
   let ready=0,shown=0;
   function progress(stamp){
     const target=retry.hidden?ready/artwork.length:Math.min(.99,ready/artwork.length);

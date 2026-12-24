@@ -153,3 +153,22 @@ html.quiet *{animation:none!important;transition:none!important}
 .fridge::after{content:'';position:absolute;inset:-2px;background:linear-gradient(120deg,#d8b7fc,#b98be0);border:2px solid #53376f;border-radius:0 0 10% 10%;transform-origin:left;transition:transform .65s}
 .fridge.open{opacity:1}
 .fridge.open::after{transform:perspective(350px) rotateY(-108deg)}
+/* One lighting pass over the scenery, residents and furniture, below the controls. */
+#world::before{z-index:4}
+#world[data-light=night]::before{opacity:.49;background:#272360}
+#world[data-light=dusk]::before{opacity:.26}
+#world[data-light=dawn]::before{opacity:.2}
+#world .lamps{z-index:5}
+#world[data-light=night] .lamps{opacity:.39}
+#world .windowSky{z-index:0}
+.pet[data-mode=held]{z-index:3}
+.pet .doll.action{width:141%;margin-left:-20.5%;background-size:400% 400%}
+.seele.action{background-image:url(seele-life.webp)}
+.veliona.action{background-image:url(veliona-life.webp)}
+.seele.action.home{background-image:url(seele-home.webp)}
+.veliona.action.home{background-image:url(veliona-home.webp)}
+.front{position:absolute;inset:0;pointer-events:none;background:url(duplex.webp) center/100% 100% no-repeat;opacity:0;transition:opacity .24s;z-index:3}
+.front.show{opacity:1}
+.front.bake{clip-path:polygon(16.6% 84%,36.8% 84%,36.4% 95%,17% 95%)}
+.front.bedL{clip-path:polygon(10.9% 37.5%,12% 36.5%,17.8% 36.5%,19.4% 37.6%,19.4% 42.6%,10.9% 42.6%)}
+.front.bedR{clip-path:polygon(23% 37.5%,24% 36.5%,30% 36.5%,31.6% 37.6%,31.6% 42.6%,23% 42.6%)}
