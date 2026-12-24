@@ -1,4 +1,4 @@
-/* Original vector fan-art and browser simulation. No game assets, remote scripts or tracking.
+/* Layered character artwork and browser simulation. No game assets, remote scripts or tracking.
  * Character inspiration: Honkai Impact 3rd / Seele / Stygian Nymph (HoYoverse).
  * Pointer release velocity uses a short, time-weighted motion window; physics runs at 120 Hz.
  */
@@ -17,69 +17,45 @@
     {id:'veliona',name:'另一个希儿',accent:'#ce738f',outline:'#433448',hair:'#282538',tip:'#925070',eye:'#c64d76',dress:'#383347',fold:'#252234',trim:'#d07b93',ribbon:'#a94e70'}
   ];
 
+  // Paths and pivots use the original 1448 x 1086 artwork coordinates.
   function doll(c) {
-    const id=c.id, dark=id==='veliona';
-    const eye=(x)=>`<g transform="translate(${x} 0)"><path d="M-10 78Q0 71 10 78L9 91Q0 100-9 91Z" fill="#fffafb"/><ellipse cx="0" cy="84" rx="7.7" ry="10" fill="url(#${id}-eye)"/><ellipse cx="0" cy="83" rx="3.5" ry="6.9" fill="#34304c"/><path d="M-5 91Q0 94 5 91" fill="none" stroke="#ffffffaa" stroke-width="2"/><ellipse cx="-3" cy="77.5" rx="3" ry="3.3" fill="white"/><circle cx="4" cy="87" r="1.5" fill="white"/><path d="M-11 78Q-2 71 10 77M-11 78L-14 75" fill="none" stroke="${c.outline}" stroke-width="2" stroke-linecap="round"/></g>`;
-    const open=`<g class="open-eyes">${eye(65)}${eye(107)}</g>`;
-    const cheeks=`<ellipse cx="51" cy="98" rx="8" ry="3.5" fill="#f3a5b7" opacity=".45"/><ellipse cx="122" cy="98" rx="8" ry="3.5" fill="#f3a5b7" opacity=".45"/>`;
-    const closed='<path d="M55 86Q64 77 74 86M98 86Q107 77 117 86" fill="none" stroke="var(--outline)" stroke-width="2" stroke-linecap="round"/>';
-    const mouths={smile:'<path d="M81 100Q86 106 92 100" fill="none" class="line"/>',happy:'<path d="M79 99Q86 116 95 99Z" fill="#b16b86" class="fine"/><path d="M83 106Q87 102 92 106" fill="#f7b3c0"/>',small:'<path d="M83 102Q87 104 91 101" fill="none" class="line"/>'};
-    return `<svg class="doll" viewBox="0 0 180 232" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-    <defs>
-      <linearGradient id="${id}-hair" x2=".3" y2="1"><stop stop-color="${c.hair}"/><stop offset=".64" stop-color="${c.hair}"/><stop offset="1" stop-color="${c.tip}"/></linearGradient>
-      <linearGradient id="${id}-eye" x2="0" y2="1"><stop stop-color="#393650"/><stop offset=".5" stop-color="${c.eye}"/><stop offset="1" stop-color="${c.accent}"/></linearGradient>
-      <linearGradient id="${id}-skin" x2="0" y2="1"><stop stop-color="#fff5ef"/><stop offset="1" stop-color="#f8dedf"/></linearGradient>
-      <linearGradient id="${id}-cloth" x2=".2" y2="1"><stop stop-color="${c.dress}"/><stop offset="1" stop-color="${c.fold}"/></linearGradient>
-    </defs>
-    <g class="ribbon line" fill="${c.ribbon}"><path d="M65 143Q40 154 33 195L47 186 51 207Q55 173 81 151Z"/><path d="M106 145Q135 158 148 197L132 190 129 210Q121 170 96 152Z"/><path d="M44 185Q50 163 65 156M130 189Q124 168 110 158" fill="none" stroke="#ffffff66"/></g>
-    <g class="leg-l line"><path d="M66 175L83 174 83 210Q76 217 68 210Z" fill="${dark?'#3d354c':'#ecedf9'}"/><path d="M68 195L82 195 83 212Q89 216 86 222L64 222Q62 215 68 211Z" fill="${dark?'#302939':'#55516b'}"/><path d="M67 203L82 203M69 194L79 210M80 194L69 210" fill="none" stroke="${c.trim}"/><path d="M65 220H85" stroke="${c.accent}"/></g>
-    <g class="leg-r line"><path d="M96 174L112 175 111 210Q104 217 97 210Z" fill="${dark?'#3d354c':'#ecedf9'}"/><path d="M97 195L111 195 111 211Q118 216 115 222L94 222Q91 216 97 212Z" fill="${dark?'#302939':'#55516b'}"/><path d="M97 203L111 203M98 194L109 210M110 194L99 210" fill="none" stroke="${c.trim}"/><path d="M95 220H114" stroke="${c.accent}"/></g>
-    <g class="arm-l line"><path d="M68 129Q53 127 48 141L55 149 67 144Z" fill="${c.dress}"/><path d="M52 144Q46 158 44 170Q48 177 54 171L64 147Z" fill="url(#${id}-skin)"/><path d="M51 149L61 151 55 169 45 166Z" fill="${dark?'#45394e':'#fbfaff'}"/><path d="M44 166L55 169 54 174 43 171Z" fill="${c.trim}"/><path d="M44 172Q38 179 44 183Q52 186 55 175" fill="url(#${id}-skin)"/></g>
-    <g class="arm-r line"><path d="M110 129Q125 127 130 141L123 149 111 144Z" fill="${c.dress}"/><path d="M126 144Q132 158 134 170Q130 177 124 171L114 147Z" fill="url(#${id}-skin)"/><path d="M117 151L127 149 135 166 125 169Z" fill="${dark?'#45394e':'#fbfaff'}"/><path d="M124 169L136 166 137 171 125 174Z" fill="${c.trim}"/><path d="M125 175Q129 186 136 183Q143 179 136 172" fill="url(#${id}-skin)"/></g>
-    <g class="line">
-      <path d="M77 113L100 113 103 130 77 131Z" fill="url(#${id}-skin)"/>
-      <path d="M65 132L77 123 89 132 102 123 114 132 109 151 120 180Q89 198 58 180L70 151Z" fill="url(#${id}-cloth)"/>
-      <path d="M64 169L58 181 62 187 68 184 73 190 81 187 89 193 97 187 105 190 111 184 118 187 122 181 115 169Z" fill="${dark?'#aaa2bb':'#fffdfd'}"/>
-      <path d="M70 150Q89 159 109 150L120 179 105 183 90 178 73 184 59 179Z" fill="url(#${id}-cloth)"/>
-      <path d="M77 156L72 179M89 158L90 176M101 156L107 179" stroke="${c.trim}" fill="none" opacity=".7"/>
-      <path d="M74 130L89 138 105 130 101 151Q90 157 78 151Z" fill="${dark?'#282739':'#3d405b'}"/>
-      <path d="M78 136L99 145M99 136L79 145M79 145L98 150M99 145L80 150" stroke="${c.trim}" fill="none" stroke-width=".9"/>
-      <path d="M75 123L89 132 78 140 67 131Z M102 123L89 132 101 140 113 131Z" fill="${dark?'#d5ccdf':'#fffdfd'}"/>
-      <path d="M86 131Q73 117 72 132Q74 140 86 136M92 131Q106 117 107 132Q104 140 92 136" fill="${c.accent}"/>
-      <path d="M89 130L94 135 89 140 84 135Z" fill="${dark?'#eab8c9':'#dfebff'}"/>
-      <path d="M79 150L99 150 99 155 79 155Z" fill="${c.trim}"/>
-      <path d="M89 148L94 153 89 158 84 153Z" fill="${dark?'#f4b6c5':'#eef5ff'}"/>
-    </g>
-    <g class="head">
-      <path class="line" d="M37 91Q23 72 33 44Q40 14 84 17Q128 13 143 44Q155 69 140 96L151 115 134 112 129 126 115 116 55 116 43 127 42 112 27 114Z" fill="url(#${id}-hair)"/>
-      <path class="line" d="M44 69Q32 62 33 79Q33 90 45 89M129 69Q143 61 143 78Q143 90 131 89" fill="url(#${id}-skin)"/>
-      <path class="line" d="M44 51Q87 30 130 52L133 83Q133 108 89 120Q47 112 42 87Z" fill="url(#${id}-skin)"/>
-      ${cheeks}
-      <g class="face-state face-neutral">${open}${mouths.smile}</g>
-      <g class="face-state face-happy">${closed}${mouths.happy}</g>
-      <g class="face-state face-shy">${closed}<path d="M48 98L46 103M53 99L51 104M58 99L56 104M116 99L114 104M121 99L119 104M126 98L124 103" stroke="#e397ad" stroke-width="1"/>${mouths.small}</g>
-      <g class="face-state face-surprised">${open}<ellipse cx="87" cy="103" rx="4" ry="5" fill="#ad7589"/><path d="M54 68Q64 63 74 68M98 68Q108 63 118 68" fill="none" class="fine"/></g>
-      <g class="face-state face-pout">${open}<path d="M54 71L74 75M99 75L117 71" class="line" fill="none"/><path d="M80 104Q88 100 95 104" fill="none" class="line"/><ellipse cx="48" cy="100" rx="6" ry="4" fill="#ee9db3" opacity=".55"/></g>
-      <g class="face-state face-sleepy"><path d="M55 84Q65 91 75 84M98 84Q108 91 118 84" class="line" fill="none"/><ellipse cx="87" cy="103" rx="2.5" ry="1.5" fill="#c68e9b"/></g>
-      <g class="face-state face-dizzy"><path d="M58 78L72 91M72 78L58 91M101 78L115 91M115 78L101 91M79 103Q83 98 87 103T95 103" fill="none" class="line"/></g>
-      <g class="face-state face-curious">${open}<path d="M54 68L72 68M99 70L117 66" class="fine" fill="none"/><ellipse cx="88" cy="103" rx="3" ry="2" fill="#c18599"/></g>
-      <g class="face-state face-smug">${open}<path d="M54 77L75 79M98 79L118 77" fill="none" stroke="${c.outline}" stroke-width="2"/><path d="M80 102Q89 107 96 99" fill="none" class="line"/></g>
-      <g class="line" fill="url(#${id}-hair)">
-        <path d="M39 75Q27 41 57 25Q81 13 103 22Q137 21 142 52L135 99 124 107Q132 74 115 58L115 78 102 66 97 76 83 48Q82 65 69 76L65 63Q59 78 44 83L45 102 37 94Z"/>
-        <path d="M40 77Q47 87 47 107L58 119Q37 119 35 97Z"/>
-        <path d="M129 80Q127 96 121 108L120 119Q142 114 140 90Z"/>
-      </g>
-      <path d="M47 49Q53 32 71 32M78 28Q94 23 110 32M116 37Q128 41 132 55" fill="none" stroke="${c.tip}" stroke-width="4" opacity=".45" stroke-linecap="round"/>
-      <path d="M51 56L58 45M70 48L75 35M114 55L109 40" fill="none" stroke="#e4dbff" stroke-width="1.6" opacity=".35"/>
-      <path d="M81 19Q71 5 87 9Q98 11 100 19M96 18Q105 3 116 10" class="line" fill="none"/>
-      <g transform="translate(41 38) rotate(-19)" class="line">
-        <path d="M0 3Q-26-22-21-2Q-19 10-4 10Q-21 25-10 24Q2 23 4 7Q19 22 25 12Q31 2 7 3Q30-17 13-13Q4-11 0 3Z" fill="${dark?'#312837':'#c1d2ff'}"/>
-        <path d="M-12 18L-18 42-6 35 0 48 6 18M8 15L20 35 24 27 33 30 22 10" fill="${c.ribbon}"/>
-        ${dark?`<path d="M-7-3Q-2-12 5-7Q16-9 14 1Q21 9 11 13Q5 22-2 13Q-14 16-12 6Q-18-1-7-3Z" fill="#b75477"/><path d="M-5 1Q7-8 10 3Q14 13 2 12Q-8 11-5 1Z" fill="#d57a93"/><path d="M-2 4Q7-2 8 6Q6 12 1 7Z" fill="#8c3d61"/>`:`<path d="M0 2Q-14-17-14-6Q-14 5-1 7Q-18 12-9 17Q0 20 4 9Q12 24 16 14Q17 7 6 5Q19-5 10-8Q3-7 0 2Z" fill="#f5f4ff"/><circle cx="3" cy="6" r="3" fill="#b5c6fb"/>`}
-      </g>
-    </g></svg>`;
+    const dark=c.id==='veliona', id=c.id, x=dark?1000:470;
+    const part=(name,a,b,d)=>`<g class="${name}" style="transform-origin:${a}px ${b}px"><clipPath id="${id}-${name}"><path d="${d}Z"/></clipPath><use href="#${id}-art" clip-path="url(#${id}-${name})"/></g>`;
+    const [left,right]=dark?[901,1046]:[476,608];
+    const mouth=dark?966:554;
+    const eyes=[left,right].map((u,i)=>{
+      const y=dark?(i?418:445):(i?422:440);
+      return `<g transform="translate(${u} ${y})"><ellipse rx="54" ry="47" fill="#ffebe6"/><path d="M-37 4Q0 -27 37 4" fill="none" stroke="#341c38" stroke-width="10" stroke-linecap="round"/></g>`;
+    });
+    const face=(state,details)=>`<g class="face-state face-${state}">${details}</g>`;
+    const lips=(d)=>`<g transform="translate(${mouth} ${dark?510:501})"><ellipse rx="23" ry="14" fill="#ffebe6"/><path d="${d}" fill="#ed929e" stroke="#983c58" stroke-width="4" stroke-linecap="round"/></g>`;
+    const closed=eyes.join('');
+    const expressions=face('happy',closed+lips('M-17 -3H17Q0 34 -17 -3'))+
+      face('sleepy',closed)+face('shy',closed+lips('M-12 0Q0 10 12 0'))+
+      face('pout',lips('M-14 5Q0 -9 14 5'))+face('surprised',lips('M-10 0a10 14 0 1 0 20 0a10 14 0 1 0 -20 0'))+
+      face('smug',eyes[0]+lips('M-14 0Q4 12 18 -7'))+face('curious',lips('M-6 0a6 6 0 1 0 12 0a6 6 0 1 0 -12 0'))+
+      face('dizzy',[left,right].map(u=>`<path transform="translate(${u} 438)" d="M0 0q12 -12 16 0t-16 18t-25 -20t30 -30t35 39" stroke="#432643" stroke-width="9" fill="#ffeae6"/>`).join(''));
+    const split=dark?991:475;
+    const legs=part('leg-l',split-42,877,`M${split-110} 878h110v207h-110`)+part('leg-r',split+42,877,`M${split} 878h110v207h-110`);
+    const arms=dark?
+      part('arm-l',911,639,'M884 590L944 609 929 683 878 762 861 815 786 818 794 671')+
+      part('arm-r',1087,640,'M1064 602L1120 590 1199 757 1201 810 1138 815 1126 755 1065 684'):
+      part('arm-l',382,641,'M350 591L421 602 402 681 341 762 310 822 251 822 239 674')+
+      part('arm-r',565,641,'M538 602L591 591 692 754 683 824 625 815 598 756 542 682');
+    const dress=dark?'M932 548L1067 548 1064 610 1066 683 1126 755 1140 805 1180 817 1170 860 1102 887 1040 892 1000 896 958 888 900 890 813 853 808 817 859 805 877 760 928 680':
+      'M405 548L550 548 543 683 600 754 627 811 658 819 635 857 562 887 516 887 475 896 427 887 378 889 302 864 285 818 312 810 342 760 402 681';
+    const head=dark?'M735 0H1447V551L1281 526 1207 582 1080 584 1028 556 977 551 946 552 903 594 758 608 730 501 729 428 736 355':
+      'M0 0H727L733 357 726 430 730 510 687 573 550 559 492 550 430 581 270 590 90 541 0 550';
+    const ribbon=dark?part('ribbon',1242,532,'M1225 563L1279 522 1448 550V885H1247'):part('ribbon',137,490,'M0 546L144 472 192 510 130 774H0');
+    return `<svg class="doll" viewBox="${x-421} 0 842 1086" aria-hidden="true">
+      <defs><image id="${id}-art" width="1448" height="1086" href="twins.webp"/></defs>
+      <g transform="${dark?'translate(2000 0) scale(-1 1)':''}">
+      ${ribbon}${legs}
+      <ellipse cx="${x}" cy="616" rx="100" ry="62" fill="#ffe4de"/><path fill="${c.dress}" d="M${x-91} 610h182l67 209h-316Z"/>
+      ${part('bodice',x,700,dress)}${arms}
+      <g class="head" style="transform-origin:${x}px 549px">${part('portrait',x,549,head)}
+      ${expressions}<g class="blink-lids">${closed}</g></g></g></svg>`;
   }
-
   let width=innerWidth,height=innerHeight,floor=height-8,time=0,paused=false,accumulator=0,last=0;
   let nextSocial=5,social=null,socialCount=0;
   const particles=[];
@@ -289,7 +265,7 @@
       if(reduced&&!p.grab){head=0;bob=0;}
       p.el.style.transform=`translate3d(${(p.x-p.w/2).toFixed(2)}px,${(p.y-p.h).toFixed(2)}px,0)`;
       p.figure.style.transform=`translateY(${bob.toFixed(2)}px) rotate(${rot.toFixed(2)}deg) scale(${p.dir<0?-1:1},1) scale(${1+p.squash},${1-p.squash})`;
-      for(const [key,v] of Object.entries({ll,lr,al,ar,head,ribbon:walk*5+Math.sin(time*2.4)*2}))p.el.style.setProperty('--'+key,v.toFixed(1)+'deg');
+      for(const [key,v] of Object.entries({ll,lr,al:-al,ar:-ar,head,ribbon:walk*5+Math.sin(time*2.4)*2}))p.el.style.setProperty('--'+key,v.toFixed(1)+'deg');
       const elevation=Math.max(0,floor-p.y),scale=clamp(1-elevation/650,.25,1);
       p.shadow.style.width=p.w*.53+'px';p.shadow.style.transform=`translate3d(${p.x-p.w*.265}px,${floor-3}px,0) scale(${scale},${scale})`;p.shadow.style.opacity=clamp(1-elevation/750,.15,1);
       const bubbleX=clamp(p.x,110,width-110)-p.x;p.bubble.style.marginLeft=bubbleX+'px';
@@ -307,3 +283,4 @@
   if(new URLSearchParams(location.search).has('debug'))Object.defineProperty(window,'petDebug',{value:()=>({time,paused,social:social?.kind||null,particles:particles.length,pets:pets.map(p=>({id:p.c.id,x:p.x,y:p.y,vx:p.vx,vy:p.vy,ground:p.ground,mode:p.mode,face:p.face,held:!!p.grab,w:p.w,h:p.h})),width,height,floor}),writable:false});
   render();requestAnimationFrame(frame);
 })();
+

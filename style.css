@@ -10,7 +10,7 @@ body{font-family:ui-rounded,'PingFang SC','Microsoft YaHei',system-ui,sans-serif
 .pet[data-mode="held"]{cursor:grabbing;z-index:5}
 .figure{width:100%;height:100%;transform-origin:50% 70%;will-change:transform;pointer-events:none}
 .doll{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 2px 1px #3027410b)}
-.doll *{vector-effect:non-scaling-stroke}
+
 .doll .line{stroke:var(--outline);stroke-width:1.25;stroke-linecap:round;stroke-linejoin:round}
 .doll .fine{stroke:var(--outline);stroke-width:.75;stroke-linecap:round;stroke-linejoin:round}
 .leg-l{transform-origin:77px 178px;transform:rotate(var(--ll,0deg))}
@@ -32,3 +32,5 @@ body{font-family:ui-rounded,'PingFang SC','Microsoft YaHei',system-ui,sans-serif
 .effect svg{width:100%;height:100%;overflow:visible;display:block}
 .effect.word{width:auto;height:auto;font:600 15px/1 ui-rounded,system-ui,sans-serif}
 @media(prefers-reduced-motion:reduce){.bubble{transition:none}.doll{filter:none}}
+
+.blink-lids{display:none}.pet.blink .blink-lids{display:inline}
