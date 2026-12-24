@@ -187,38 +187,64 @@
 
   // One complete drawing per beat keeps hands, faces and shared objects aligned.
   const scenes={
-    cake:['play',0,'草莓蛋糕，分你一半。','唔…再来一口！',[0,1,2,1,2,1,0]],
-    ball:['play',1,'接住啦！','这次换我扔！',[0,1,2,2,1,0,0,1,2,2,1,0]],
-    hug:['close',0,'抱一下，好吗？','嗯，再抱一会儿。',[0,1,2,2,2,1,0]],
+    cake:['fun',0,'草莓蛋糕，分你一半。','唔…再来一口！',[0,1,2,1,2,1,0]],
+    ball:['fun',1,'接住啦！','这次换我扔！',[0,1,2,2,1,0,0,1,2,2,1,0]],
+    hug:['embrace',0,'抱一下，好吗？','嗯，再抱一会儿。',[0,1,2,2,2,1,0]],
     cheek:['close',1,'靠近一点点…','这样够近了吗？',[0,1,2,2,1,2,1,0]],
-    sofa:['close',2,'坐下来歇一会儿吧。','肩膀借你，晚安。',[0,0,1,1,2,2,2,1,0]],
-    game:['play',2,'石头、剪刀、布！','哼，再来一局！',[0,0,1,1,2,2,2,0]]
+    sofa:['rest',2,'坐下来歇一会儿吧。','肩膀借你，晚安。',[0,0,1,1,2,2,2,1,0]],
+    game:['fun',2,'石头、剪刀、布！','哼，再来一局！',[0,0,1,1,2,2,2,0]]
   };
   const choices=Object.keys(scenes);
   const rotation=['cake','hug','greet','ball','cheek','dance','sofa','game','chase','nuzzle'];
   const pair=document.createElement('div');
   pair.className='pair';pair.hidden=true;pair.setAttribute('aria-hidden','true');world.append(pair);
   const sheets={};
-  for(const name of ['close','play']){
+  for(const name of ['close','embrace','rest','fun']){
     const img=sheets[name]=new Image();
     img.src='together-'+name+'.webp';
   }
   function drawPair(){
     const s=social,scene=scenes[s?.kind],elapsed=s?time-s.start:0;
-    const show=scene&&elapsed>=s.approach&&time<s.end-.18&&sheets[scene[0]].naturalWidth;
+    const local=scene?elapsed-s.approach:0;
+    const show=scene&&local>=0&&time<s.end-.10&&sheets[scene[0]].naturalWidth;
     pair.hidden=!show;
+    const blend=show?(reduced?1:clamp(Math.min(local,s.end-time-.10)/.115,0,1)):0;
+    world.style.setProperty('--solo',String(1-blend));
     world.classList.toggle('paired',!!show);
     if(!show)return;
     const [sheet,row,,,frames]=scene;
-    const progress=(elapsed-s.approach)/(s.end-s.start-s.approach-.18);
-    const col=frames[Math.min(frames.length-1,Math.floor(progress*frames.length))];
-    const h=Math.min(pets[0].h*1.07,width/1.58);
+    const progress=local/(s.end-s.start-s.approach-.10);
+        // The timing is deliberately asymmetric: settle slowly, rise a little faster.
+    const columns=sheet==='close'?3:4;
+    let factor=1.07,line=row,col=0;
+    const sample=(track,u)=>track[Math.min(track.length-1,Math.floor(u*track.length))];
+    if(sheet==='embrace'||sheet==='rest'){
+      const sit=sheet==='rest';
+      const reach=sit?2.62:1.64, release=sit?1.84:1.32;
+      const remaining=s.end-time-.10;
+      const u=clamp(Math.min(local/reach,remaining/release),0,1);
+      const marks=sit?[0,.052,.10,.19,.25,.30,.35,.41,.52,.64,.78,.94]:
+                      [0,.08,.15,.22,.28,.35,.42,.50,.59,.71,.83,.95];
+      const frame=marks.filter(at=>at<=u).length-1;
+      line=Math.floor(frame/4);col=frame%4;
+      factor=sit?1.04:1.08;
+    }else if(sheet==='fun'){
+      factor=1.08;
+      if(row===0)col=sample([0,0,1,2,3,3,3,2,1,1,2,3,3,3,2,1,0],progress);
+      if(row===1)col=sample([0,0,0,1,2,3,3,3,2,1],(progress*3)%1);
+      if(row===2)col=sample([0,0,1,0,1,0,1,2,2,2,3,3,3,3,3,2,1,0],progress);
+    }else col=sample(frames,progress);
+
+    const h=Math.min(pets[0].h*factor,width/1.58);
     const x=clamp((pets[0].x+pets[1].x)/2,h*.77,width-h*.77);
     const breathe=reduced?1:1+.009*Math.sin(elapsed*4);
-    pair.style.cssText=`width:${h*1.5}px;height:${h}px;left:${x-h*.75}px;top:${floor-h}px;background-image:url(together-${sheet}.webp);background-position:${col*50}% ${row*50}%;transform:scale(${s.flip?-1:1},${breathe})`;
+    const sway=!reduced&&sheet==='embrace'?1.9*Math.sin(local*3.6)*Math.sin(Math.PI*progress):0;
+    const settle=!reduced&&sheet==='rest'?Math.max(0,local-.88):0;
+    const spring=1-.033*Math.sin(settle*12)*Math.exp(-settle*4);
+    pair.style.cssText=`opacity:${blend};width:${h*1.5}px;height:${h}px;left:${x-h*.75}px;top:${floor-h}px;background-image:url(together-${sheet}.webp);background-size:${columns*100}% 300%;background-position:${col*100/(columns-1)}% ${line*50}%;transform:rotate(${sway}deg) scale(${s.flip?-1:1},${breathe*spring})`;
     if(!s.replied&&progress>.44){
       s.replied=true;say(pets[1],scene[3],2);
-      if(!reduced)particle(x,floor-h*.85,'#d18da8',sheet==='close'?'heart':'star',3);
+      if(!reduced)particle(x,floor-h*.85,'#d18da8',['close','embrace','rest'].includes(sheet)?'heart':'star',3);
     }
   }
   let manual=0,lastTap=-1;
@@ -235,9 +261,10 @@
   });
   function startSocial(kind=rotation[socialCount++%rotation.length]){
     const scene=scenes[kind];
-    const approach=clamp(Math.abs(pets[0].x-pets[1].x)/390,.65,1.65);
+    const gap=Math.abs(pets[0].x-pets[1].x);
+    const approach=clamp(.55+Math.abs(gap-pets[0].w)/(pets[0].w*2.6),.65,3.4);
     const duration=scene?approach+(kind==='sofa'?7:kind==='ball'?4.2:5):kind==='chase'?5:3.4;
-    social={kind,start:time,end:time+duration,mid:(pets[0].x+pets[1].x)/2,approach,flip:pets[0].x>pets[1].x};
+    social={kind,start:time,end:time+duration,origins:pets.map(p=>p.x),mid:(pets[0].x+pets[1].x)/2,approach,flip:pets[0].x>pets[1].x};
     nextSocial=time+duration+7;
     if(scene){pets.forEach(p=>{p.talkEnd=0;p.el.classList.remove('talking');});say(pets[0],scene[2],approach+1.5);announcer.textContent=scene[2];}
     pets.forEach(p=>{p.vx=0;p.rest=time+3.4;mode(p,'social');});
@@ -249,18 +276,29 @@
   }
   function socialTick(dt){
     if(!social)return;
-    if(time>=social.end){social=null;pets.forEach(p=>{p.rest=time+.3;p.decision=time+rand(1.2,2.5);p.dir=p.x<width/2?-1:1;p.vx=p.dir*32;mode(p,'walk');});return;}
+    if(time>=social.end){social=null;pets.forEach(p=>{p.rest=time+.3;p.decision=time+rand(1.2,2.5);p.dir=p.x<pets[1-p.i].x?-1:1;p.vx=p.dir*32;mode(p,'walk');});return;}
     const s=social,t=time-s.start,a=pets[0],b=pets[1];
     if(s.kind==='chase'){
       const lead=a.x<b.x?-1:1;a.dir=lead;b.dir=Math.sign(a.x-b.x)||1;
       if(a.x<a.w*.6)a.dir=1;if(a.x>width-a.w*.6)a.dir=-1;
       a.vx=a.dir*85;b.vx=b.dir*69;a.rest=b.rest=time+1;
     }else{
-      const distance=a.w*(scenes[s.kind] ? .96:s.kind==='nuzzle'?.52:.73);
-      const left=a.x<=b.x?a:b,right=left===a?b:a;
+      const distance=a.w*(scenes[s.kind] ? ({hug:.73,sofa:.70,cake:.62,ball:.75,cheek:.56,game:.65}[s.kind]) : s.kind==='nuzzle'?.52:.73);
+      const left=s.flip?b:a,right=left===a?b:a;
       const edge=scenes[s.kind]?Math.min(width*.5,a.h*.83):distance/2+a.w*.5;
       const mid=clamp(s.mid,edge,width-edge);
-      left.x+=(mid-distance/2-left.x)*Math.min(1,dt*(scenes[s.kind]?6/s.approach:5));right.x+=(mid+distance/2-right.x)*Math.min(1,dt*(scenes[s.kind]?6/s.approach:5));
+      if(scenes[s.kind]){
+        // Short acceleration, steady walk and a final deceleration before contact.
+        const u=clamp(t/s.approach,0,1);
+        const k=u<.2?3.125*u*u:u>.8?1-3.125*(1-u)**2:(u-.1)/.8;
+        for(const p of pets){
+          const target=mid+(p===left?-1:1)*distance/2;
+          p.x=clamp(s.origins[p.i]*(1-k)+target*k,p.w/2+2,width-p.w/2-2);
+        }
+      }else{
+        left.x+=(mid-distance/2-left.x)*Math.min(1,dt*5);
+        right.x+=(mid+distance/2-right.x)*Math.min(1,dt*5);
+      }
       left.dir=1;right.dir=-1;a.vx=b.vx=0;
       if(s.kind==='dance'&&!reduced){for(const p of pets)if(p.ground&&Math.sin(t*5+p.i*.5)>.93){p.vy=-195;p.ground=false;}}
     }
