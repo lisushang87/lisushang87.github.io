@@ -127,8 +127,9 @@
       button.onpointercancel=hidePreview;
     }
     button.onclick=e=>{
-      if(spot&&touch&&e.detail&&preview!==button){reveal(button,true);return;}
+      if(spot&&touch&&e.detail&&preview!==button){e.preventDefault();reveal(button,true);return;}
       hidePreview();
+      if(button.matches('a[href]')){discover(button.dataset.page);return;}
       const section=$(button.dataset.page);
       for(const other of panel.querySelectorAll('section'))other.hidden=section!==other;
       $('category').textContent=section.dataset.tag;
@@ -818,7 +819,7 @@
     panTouch=false;holdUntil=time+4;
   });
   function follow(dt){
-    if(preview||document.activeElement?.matches(".spots button:focus-visible")||width<=pan.clientWidth||panTouch||time<holdUntil||reduced||pets.some(p=>p.grab))return;
+    if(preview||document.activeElement?.matches(".spots [data-page]:focus-visible")||width<=pan.clientWidth||panTouch||time<holdUntil||reduced||pets.some(p=>p.grab))return;
     const a=pets[0],b=pets[1];
     const focus=Math.abs(a.x-b.x)+a.w>pan.clientWidth?(b.stair?b.x:a.x):(a.x+b.x)/2;
     const delta=clamp(focus-pan.clientWidth/2,0,width-pan.clientWidth)-pan.scrollLeft;
